@@ -88,6 +88,7 @@ class DealQuoteForm(StyledForm):
             customer__tenant_id=lead.tenant_id,
             deal__isnull=True,
             transportjob__isnull=True,
+            contractorproject__isnull=True,
         ).order_by("-created_at")
 
 

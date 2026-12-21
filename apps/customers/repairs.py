@@ -43,7 +43,10 @@ class QuoteLinkForm(StyledForm):
     def __init__(self, *args, job, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["quote"].queryset = CustomerQuote.objects.filter(
-            customer=job.customer, repairjob__isnull=True, transportjob__isnull=True
+            customer=job.customer,
+            repairjob__isnull=True,
+            transportjob__isnull=True,
+            contractorproject__isnull=True,
         ).order_by("-created_at")
 
 

@@ -44,6 +44,7 @@ class TransportQuoteForm(StyledForm):
         self.fields["quote"].queryset = CustomerQuote.objects.filter(
             customer=job.customer,
             transportjob__isnull=True,
+            contractorproject__isnull=True,
             repairjob__isnull=True,
             deal__isnull=True,
         ).order_by("-created_at")

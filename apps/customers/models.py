@@ -379,3 +379,69 @@ class TransportJob(models.Model):
 
     class Meta:
         ordering = ["-created_at", "pk"]
+
+
+class ContractorProject(models.Model):
+    class Status(models.TextChoices):
+        ESTIMATING = "estimating", "Estimating"
+        ACTIVE = "active", "In progress"
+        READY = "ready", "Ready for invoicing"
+        COMPLETE = "complete", "Completed"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT)
+    name = models.CharField(max_length=200)
+    site = models.TextField(max_length=1000)
+    scope = models.TextField(max_length=2000)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.ESTIMATING
+    )
+    progress = models.PositiveSmallIntegerField(default=0)
+    quote = models.OneToOneField(
+        CustomerQuote, null=True, blank=True, on_delete=models.PROTECT
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(progress__lte=100), name="contractor_progress_range"
+            )
+        ]
+
+
+class ContractorMaterial(models.Model):
+    project = models.ForeignKey(
+        ContractorProject, on_delete=models.PROTECT, related_name="materials"
+    )
+    item = models.ForeignKey("catalog.CatalogItem", on_delete=models.PROTECT)
+    quantity = models.DecimalField(max_digits=14, decimal_places=4)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project", "item"], name="contractor_unique_material"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(quantity__gt=0), name="contractor_positive_material"
+            ),
+        ]
+
+
+class ContractorProgress(models.Model):
+    project = models.ForeignKey(
+        ContractorProject, on_delete=models.PROTECT, related_name="updates"
+    )
+    percentage = models.PositiveSmallIntegerField()
+    note = models.TextField(max_length=1000)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-recorded_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(percentage__lte=100), name="contractor_update_range"
+            )
+        ]

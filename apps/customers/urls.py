@@ -3,6 +3,7 @@ from django.urls import path
 from apps.customers import (
     campaigns,
     communications,
+    contractors,
     delivery,
     pipeline,
     quotes,
@@ -16,6 +17,12 @@ from apps.customers import (
 app_name = "customers"
 
 urlpatterns = [
+    path("contractors/", contractors.contractors, name="contractors"),
+    path(
+        "contractors/<uuid:project_id>/",
+        contractors.contractors,
+        name="contractor_detail",
+    ),
     path("transport/", transport.transport, name="transport"),
     path("transport/<uuid:job_id>/", transport.transport, name="transport_detail"),
     path("repairs/", repairs.repairs, name="repairs"),
