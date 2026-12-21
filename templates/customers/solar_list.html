@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Solar installation | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="Solar installation" %}
+<section class="max-w-xl mb-6">
+<h2 class="font-semibold mb-3">Site survey</h2>
+<form method="post" class="space-y-3">{% csrf_token %}{{ form.as_div }}<button class="btn btn-primary">Register installation</button></form>
+</section>
+<div class="overflow-x-auto"><table class="table">
+<thead><tr><th>Project</th><th>Customer</th><th>Progress</th><th>Status</th></tr></thead>
+<tbody>{% for project in page_obj %}<tr><td><a class="link" href="{% url 'customers:contractor_detail' project.pk %}">{{ project.name }}</a></td><td>{{ project.customer }}</td><td>{{ project.progress }}%</td><td>{{ project.get_status_display }}</td></tr>{% empty %}<tr><td colspan="4">No installations yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "reports/pagination.html" with page=page_obj parameter="page" %}
+{% endblock %}

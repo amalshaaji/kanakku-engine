@@ -8,6 +8,7 @@ from apps.customers import (
     pipeline,
     quotes,
     repairs,
+    solar,
     timeline,
     transport,
     views,
@@ -17,6 +18,7 @@ from apps.customers import (
 app_name = "customers"
 
 urlpatterns = [
+    path("solar/", solar.solar, name="solar"),
     path("contractors/", contractors.contractors, name="contractors"),
     path(
         "contractors/<uuid:project_id>/",

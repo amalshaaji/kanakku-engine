@@ -2,9 +2,14 @@
 {% block title %}Contractor project | KanakkuPro{% endblock %}
 {% block content %}
 {% include "partials/page_heading.html" with heading=project.name %}
-<a class="link" href="{% url 'customers:contractors' %}">Contractor services</a>
+{% if solar %}<a class="link" href="{% url 'customers:solar' %}">Solar installation</a>{% else %}<a class="link" href="{% url 'customers:contractors' %}">Contractor services</a>{% endif %}
 <p class="mt-3">{{ project.customer }} · {{ project.get_status_display }}</p>
 <p class="whitespace-pre-wrap">{{ project.site }}</p><p class="whitespace-pre-wrap">{{ project.scope }}</p>
+{% if solar %}
+<section class="mt-6 space-y-2"><h2 class="font-semibold">Site survey</h2>
+<p>Survey date {{ solar.surveyed_on }} · Required capacity {{ solar.required_kw }} kW</p>
+<p class="whitespace-pre-wrap">{{ solar.survey_notes }}</p></section>
+{% endif %}
 <section class="mt-6 max-w-xl space-y-3">
 <h2 class="font-semibold">Project estimate</h2>
 {% if project.quote %}<a class="link" href="{% url 'customers:quote_detail' project.quote.pk %}">{{ project.quote.title }} · {{ project.quote.get_status_display }} · {{ project.quote.currency }} {{ project.quote.total }}</a>
@@ -13,22 +18,31 @@
 {% if project.status == "estimating" and project.quote.status == "accepted" %}<form method="post">{% csrf_token %}<button class="btn btn-primary" name="action" value="start">Start work</button></form>{% endif %}
 </section>
 <section class="mt-6 max-w-xl space-y-3">
-<h2 class="font-semibold">Materials</h2>
+<h2 class="font-semibold">{% if solar %}Panels, inverters and accessories{% else %}Materials{% endif %}</h2>
 {% for material in materials %}<p>{{ material.item.name }} · {{ material.quantity|floatformat:"-4" }} {{ material.item.unit }}</p>{% empty %}<p>No materials recorded.</p>{% endfor %}
-{% if project.status != "complete" %}<form method="post">{% csrf_token %}{{ material_form.as_div }}<p class="text-sm">Enter total required quantity. Use zero to remove a material.</p><button class="btn btn-outline" name="action" value="material">Save material</button></form>{% endif %}
+{% if project.status != "complete" and not solar.commissioned_at %}<form method="post">{% csrf_token %}{{ material_form.as_div }}<p class="text-sm">Enter total required quantity. Use zero to remove a material.</p><button class="btn btn-outline" name="action" value="material">Save material</button></form>{% endif %}
 </section>
 <section class="mt-6 max-w-xl space-y-3">
 <h2 class="font-semibold">Work progress · {{ project.progress }}%</h2>
 <progress class="progress progress-primary w-full" value="{{ project.progress }}" max="100"></progress>
-{% if project.status == "active" or project.status == "ready" %}<form method="post">{% csrf_token %}{{ progress_form.as_div }}<button class="btn btn-primary" name="action" value="progress">Record progress</button></form>{% endif %}
+{% if not solar.commissioned_at %}{% if project.status == "active" or project.status == "ready" %}<form method="post">{% csrf_token %}{{ progress_form.as_div }}<button class="btn btn-primary" name="action" value="progress">Record progress</button></form>{% endif %}{% endif %}
 {% for update in updates %}<div class="border-b p-2"><p>{{ update.percentage }}% · {{ update.recorded_at }} · {{ update.recorded_by.email }}</p><p class="whitespace-pre-wrap">{{ update.note }}</p></div>{% endfor %}
 {% include "reports/pagination.html" with page=updates parameter="page" %}
 </section>
+{% if solar %}
+<section class="mt-6 max-w-xl space-y-3">
+<h2 class="font-semibold">Commissioning and handover</h2>
+{% if solar.commissioned_at %}<p>Commissioned {{ solar.commissioned_at }} · {{ solar.commissioning_reference }}</p>
+{% elif project.status == "ready" %}<form method="post">{% csrf_token %}{{ milestone_form.as_div }}<button class="btn btn-primary" name="action" value="commission">Record commissioning</button></form>{% endif %}
+{% if solar.handed_over_at %}<p>Handed over {{ solar.handed_over_at }} · {{ solar.handover_reference }}</p>
+{% elif solar.commissioned_at %}<form method="post">{% csrf_token %}{{ milestone_form.as_div }}<button class="btn btn-primary" name="action" value="handover">Record handover</button></form>{% endif %}
+</section>
+{% endif %}
 <section class="mt-6 space-y-3">
 <h2 class="font-semibold">Final invoice and stock</h2>
 {% if invoice %}<a class="link" href="{% url 'sales:detail' invoice.pk %}">Open invoice · {{ invoice.get_state_display }}</a>
 {% for row in dispatch_lines %}<p>{{ row.description }} · Dispatched {{ row.dispatched_quantity|floatformat:"-4" }} of {{ row.quantity|floatformat:"-4" }}</p>{% endfor %}
-{% elif project.status == "ready" %}<a class="btn btn-outline" href="{% url 'sales:create' %}?quote={{ project.quote.pk }}">Prepare draft invoice</a>{% endif %}
+{% elif project.status == "ready" %}{% if not solar or solar.handed_over_at %}<a class="btn btn-outline" href="{% url 'sales:create' %}?quote={{ project.quote.pk }}">Prepare draft invoice</a>{% endif %}{% endif %}
 <p class="text-sm">Include materials and labour on the final invoice. Post stock dispatch to record materials used.</p>
 {% if project.status == "ready" %}<form method="post">{% csrf_token %}<button class="btn btn-primary" name="action" value="complete">Complete project</button></form>{% endif %}
 </section>

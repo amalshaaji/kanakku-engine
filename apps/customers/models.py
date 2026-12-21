@@ -445,3 +445,23 @@ class ContractorProgress(models.Model):
                 condition=models.Q(percentage__lte=100), name="contractor_update_range"
             )
         ]
+
+
+class SolarInstallation(models.Model):
+    project = models.OneToOneField(
+        ContractorProject, on_delete=models.PROTECT, related_name="solar_installation"
+    )
+    surveyed_on = models.DateField()
+    required_kw = models.DecimalField(max_digits=10, decimal_places=3)
+    survey_notes = models.TextField(max_length=2000)
+    commissioned_at = models.DateTimeField(null=True, blank=True)
+    commissioning_reference = models.CharField(max_length=200, blank=True)
+    handed_over_at = models.DateTimeField(null=True, blank=True)
+    handover_reference = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(required_kw__gt=0), name="solar_positive_power"
+            ),
+        ]

@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from apps.audit.services import record_event
@@ -72,6 +73,7 @@ def contractors(request, project_id=None):
         "customer", "quote__converted_invoice"
     )
     if project_id is None:
+        projects = projects.filter(solar_installation__isnull=True)
         form = ProjectForm(
             request.POST if request.method == "POST" else None, tenant=tenant
         )
@@ -104,12 +106,17 @@ def contractors(request, project_id=None):
             )
             update_project(request, project)
         return redirect("customers:contractor_detail", project_id=project.pk)
+    from apps.customers.solar import MilestoneForm
+
+    solar = getattr(project, "solar_installation", None)
     invoice = project.quote.converted_invoice if project.quote_id else None
     return render(
         request,
         "customers/contractor_detail.html",
         {
             "project": project,
+            "solar": solar,
+            "milestone_form": MilestoneForm(),
             "invoice": invoice,
             "estimate_form": EstimateForm(project=project),
             "material_form": PartForm(tenant=tenant),
@@ -138,6 +145,42 @@ def audit(request, project, action):
 
 def update_project(request, project):
     action = request.POST.get("action")
+    solar = getattr(project, "solar_installation", None)
+    if solar and action in ("commission", "handover"):
+        from apps.customers.solar import MilestoneForm
+
+        form = MilestoneForm(request.POST)
+        if project.status == Status.READY and form.is_valid():
+            reference = form.cleaned_data["reference"]
+            if action == "commission" and not solar.commissioned_at:
+                solar.commissioned_at = timezone.now()
+                solar.commissioning_reference = reference
+                solar.save(update_fields=["commissioned_at", "commissioning_reference"])
+                audit(request, project, "solar.commissioned")
+                return
+            if (
+                action == "handover"
+                and solar.commissioned_at
+                and not solar.handed_over_at
+            ):
+                solar.handed_over_at = timezone.now()
+                solar.handover_reference = reference
+                solar.save(update_fields=["handed_over_at", "handover_reference"])
+                audit(request, project, "solar.handed_over")
+                return
+        messages.error(request, "Complete installation and commissioning in order.")
+        return
+    if solar and solar.commissioned_at and action in ("material", "progress"):
+        messages.error(
+            request, "Commissioning has been recorded. Installation records are locked."
+        )
+        return
+    if solar and action == "complete" and not solar.handed_over_at:
+        messages.error(
+            request,
+            "Record commissioning and handover before completing the installation.",
+        )
+        return
     if (
         action == "estimate"
         and project.status == Status.ESTIMATING
