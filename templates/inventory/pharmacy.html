@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Pharmacy | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="Pharmacy" %}
+{% include "inventory/nav.html" %}
+<div class="grid gap-3 sm:grid-cols-3 mb-5">
+{% for label, count in counts.items %}<div class="card border border-base-300 bg-base-100 p-4"><p>{{ label|capfirst }}</p><strong class="text-2xl">{{ count }}</strong></div>{% endfor %}
+</div>
+<p class="mb-4">Only dated, unexpired batches of marked medicines can be dispatched. Near-expiry means within 30 days.</p>
+<a class="btn btn-outline mb-4" href="{% url 'catalog:list' %}">Manage medicines in catalog</a>
+<form method="get" class="flex flex-wrap gap-3 mb-4">
+<label>Medicine, SKU or batch <input class="input input-bordered" name="q" value="{{ search }}"></label>
+<label>Expiry <select class="select select-bordered" name="expiry"><option value="all">All</option><option value="expired" {% if expiry == "expired" %}selected{% endif %}>Expired</option><option value="soon" {% if expiry == "soon" %}selected{% endif %}>Next 30 days</option><option value="undated" {% if expiry == "undated" %}selected{% endif %}>Missing expiry</option></select></label>
+<button class="btn btn-primary">Filter</button>
+</form>
+<div class="overflow-x-auto"><table class="table">
+<thead><tr><th>Medicine</th><th>Batch</th><th>Warehouse</th><th>On hand</th><th>Expiry</th></tr></thead>
+<tbody>{% for row in page_obj %}<tr><th scope="row">{{ row.movement__item__name }} · {{ row.movement__item__sku|default:"" }}</th><td>{{ row.receipt_line__batch_code }}</td><td>{{ row.movement__warehouse__name }}</td><td>{{ row.quantity|floatformat:"-4" }} {{ row.movement__unit }}</td><td>{{ row.receipt_line__expires_on|default:"Missing expiry" }}{% if row.receipt_line__expires_on and row.receipt_line__expires_on < today %} · Expired{% elif row.receipt_line__expires_on and row.receipt_line__expires_on <= end %} · Near expiry{% endif %}</td></tr>{% empty %}<tr><td colspan="5">No matching medicine batches.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "reports/pagination.html" with page=page_obj parameter="page" %}
+{% endblock %}

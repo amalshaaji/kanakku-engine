@@ -30,6 +30,13 @@
   </section>
   {% endif %}
 {% endif %}
+{% if item.kind == "product" %}
+<section class="mb-6 rounded-box border border-base-300 p-4">
+<h2 class="font-semibold">Pharmacy</h2>
+{% if item.pharmacy_medicine %}<p>Medicine · dated batches required for dispatch.</p><a class="link" href="{% url 'inventory:pharmacy' %}">Pharmacy inventory</a>
+{% elif can_manage_catalog %}<form method="post" action="{% url 'inventory:mark_medicine' item.pk %}">{% csrf_token %}<button class="btn btn-outline" type="submit">Enable medicine batch controls</button><p class="text-sm">This requires dated batch stock for future sales.</p></form>{% endif %}
+</section>
+{% endif %}
 {% if item.variant_of_id %}
 <p class="mb-4"><a class="link" href="{% url 'catalog:detail' item.variant_of_id %}">Back to {{ item.variant_of.name }}</a> · {% if item.size %}Size {{ item.size }}{% endif %}{% if item.size and item.colour %} · {% endif %}{{ item.colour }}</p>
 {% elif item.kind == "product" %}

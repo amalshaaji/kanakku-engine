@@ -50,7 +50,10 @@ def record_batch_movements(movement):
             "receipt_line_id",
         )
     )
-    if not balances and kind != StockMovement.Kind.REVERSAL:
+    strict_dispatch = (
+        kind == StockMovement.Kind.DISPATCH and movement.item.pharmacy_medicine
+    )
+    if not balances and kind != StockMovement.Kind.REVERSAL and not strict_dispatch:
         return
 
     remaining = -quantity
@@ -87,13 +90,25 @@ def record_batch_movements(movement):
             )
         return
 
+    if strict_dispatch:
+        from apps.sales.services import today_for
+
+        untracked = ZERO
+        cutoff = max(
+            today_for(movement.tenant), movement.dispatch_line.dispatch.dispatched_on
+        )
+    else:
+        cutoff = (
+            movement.dispatch_line.dispatch.dispatched_on
+            if kind == StockMovement.Kind.DISPATCH
+            else None
+        )
+
     allocations = []
     for row in balances:
         expiry = row["receipt_line__expires_on"]
-        if (
-            kind == StockMovement.Kind.DISPATCH
-            and expiry
-            and expiry < movement.dispatch_line.dispatch.dispatched_on
+        if kind == StockMovement.Kind.DISPATCH and (
+            (strict_dispatch and not expiry) or (expiry and expiry < cutoff)
         ):
             continue
         used = min(remaining, row["available"])

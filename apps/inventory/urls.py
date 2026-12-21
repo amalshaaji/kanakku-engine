@@ -1,9 +1,11 @@
 from django.urls import path
 
-from apps.inventory import dispatch_views, views
+from apps.inventory import dispatch_views, pharmacy, views
 
 app_name = "inventory"
 urlpatterns = [
+    path("pharmacy/", pharmacy.pharmacy, name="pharmacy"),
+    path("pharmacy/<uuid:item_id>/mark/", pharmacy.mark_medicine, name="mark_medicine"),
     path("", views.stock_list, name="stock"),
     path("batches/", views.batch_register, name="batch_register"),
     path("warehouses/", views.warehouse_list, name="warehouses"),

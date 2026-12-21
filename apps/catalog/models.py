@@ -53,6 +53,7 @@ class CatalogItem(models.Model):
     )
     active = models.BooleanField(default=True)
     storefront_published = models.BooleanField(default=False)
+    pharmacy_medicine = models.BooleanField(default=False)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
