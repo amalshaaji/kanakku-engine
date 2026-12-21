@@ -312,3 +312,41 @@ class WhatsAppDelivery(models.Model):
                 name="customer_whatsapp_once_per_document_day",
             ),
         ]
+
+
+class RepairJob(models.Model):
+    class Status(models.TextChoices):
+        INTAKE = "intake", "Intake"
+        REPAIRING = "repairing", "Repairing"
+        READY = "ready", "Ready for collection"
+        COMPLETE = "complete", "Completed"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT)
+    device = models.CharField(max_length=200)
+    serial_number = models.CharField(max_length=100, blank=True)
+    fault = models.TextField(max_length=2000)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.INTAKE
+    )
+    quote = models.OneToOneField(
+        CustomerQuote, null=True, blank=True, on_delete=models.PROTECT
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "pk"]
+
+
+class RepairPart(models.Model):
+    job = models.ForeignKey(RepairJob, on_delete=models.PROTECT, related_name="parts")
+    item = models.ForeignKey("catalog.CatalogItem", on_delete=models.PROTECT)
+    quantity = models.DecimalField(max_digits=14, decimal_places=4)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["job", "item"], name="repair_unique_part"),
+            models.CheckConstraint(
+                condition=models.Q(quantity__gt=0), name="repair_positive_part"
+            ),
+        ]

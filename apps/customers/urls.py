@@ -6,6 +6,7 @@ from apps.customers import (
     delivery,
     pipeline,
     quotes,
+    repairs,
     timeline,
     views,
     whatsapp,
@@ -14,6 +15,8 @@ from apps.customers import (
 app_name = "customers"
 
 urlpatterns = [
+    path("repairs/", repairs.repairs, name="repairs"),
+    path("repairs/<uuid:job_id>/", repairs.repairs, name="repair_detail"),
     path("whatsapp/test/", whatsapp.test_send, name="whatsapp_test"),
     path(
         "whatsapp/<uuid:delivery_id>/refresh/",
