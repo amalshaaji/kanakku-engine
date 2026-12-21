@@ -5,6 +5,7 @@
 {% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Customers" %}{% endblock %}
 
 {% block content %}
+{% if can_manage_customers %}<a class="btn btn-outline mb-4" href="{% url 'customers:transport' %}">Transport and logistics</a>{% endif %}
 {% if can_manage_customers %}<a class="btn btn-outline mb-4" href="{% url 'customers:repairs' %}">Repair services</a>{% endif %}
 <a class="btn btn-outline mb-4" href="{% url 'customers:follow_ups' %}">Due follow-ups</a>
 <a class="btn btn-outline mb-4" href="{% url 'customers:pipeline' %}">Lead pipeline</a>

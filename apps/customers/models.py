@@ -350,3 +350,32 @@ class RepairPart(models.Model):
                 condition=models.Q(quantity__gt=0), name="repair_positive_part"
             ),
         ]
+
+
+class TransportJob(models.Model):
+    class Status(models.TextChoices):
+        BOOKED = "booked", "Booked"
+        IN_TRANSIT = "in_transit", "In transit"
+        DELIVERED = "delivered", "Delivered"
+        COMPLETE = "complete", "Completed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT)
+    pickup = models.TextField(max_length=1000)
+    destination = models.TextField(max_length=1000)
+    cargo = models.CharField(max_length=200)
+    scheduled_on = models.DateField()
+    vehicle = models.CharField(max_length=80, blank=True)
+    driver = models.CharField(max_length=160, blank=True)
+    delivery_reference = models.CharField(max_length=100, blank=True)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.BOOKED
+    )
+    quote = models.OneToOneField(
+        CustomerQuote, null=True, blank=True, on_delete=models.PROTECT
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "pk"]

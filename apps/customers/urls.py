@@ -8,6 +8,7 @@ from apps.customers import (
     quotes,
     repairs,
     timeline,
+    transport,
     views,
     whatsapp,
 )
@@ -15,6 +16,8 @@ from apps.customers import (
 app_name = "customers"
 
 urlpatterns = [
+    path("transport/", transport.transport, name="transport"),
+    path("transport/<uuid:job_id>/", transport.transport, name="transport_detail"),
     path("repairs/", repairs.repairs, name="repairs"),
     path("repairs/<uuid:job_id>/", repairs.repairs, name="repair_detail"),
     path("whatsapp/test/", whatsapp.test_send, name="whatsapp_test"),

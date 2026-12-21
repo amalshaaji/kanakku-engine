@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Transport and logistics | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="Transport and logistics" %}
+<section class="max-w-xl mb-6">
+  <h2 class="font-semibold mb-3">Book a trip</h2>
+  <form method="post" class="space-y-3">{% csrf_token %}{{ form.as_div }}<button class="btn btn-primary">Create transport job</button></form>
+</section>
+<div class="overflow-x-auto"><table class="table">
+<thead><tr><th>Cargo</th><th>Customer</th><th>Scheduled pickup</th><th>Status</th></tr></thead>
+<tbody>{% for job in page_obj %}<tr><td><a class="link" href="{% url 'customers:transport_detail' job.pk %}">{{ job.cargo }}</a></td><td>{{ job.customer }}</td><td>{{ job.scheduled_on }}</td><td>{{ job.get_status_display }}</td></tr>{% empty %}<tr><td colspan="4">No transport jobs yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "reports/pagination.html" with page=page_obj parameter="page" %}
+{% endblock %}

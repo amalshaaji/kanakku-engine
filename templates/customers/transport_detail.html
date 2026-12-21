@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Transport job | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading=job.cargo %}
+<a class="link" href="{% url 'customers:transport' %}">Transport and logistics</a>
+<p class="mt-3">{{ job.customer }} · {{ job.get_status_display }}</p>
+<dl class="mt-4 grid gap-3 sm:grid-cols-2">
+<div><dt class="font-semibold">Pickup</dt><dd class="whitespace-pre-wrap">{{ job.pickup }}</dd></div>
+<div><dt class="font-semibold">Destination</dt><dd class="whitespace-pre-wrap">{{ job.destination }}</dd></div>
+<div><dt class="font-semibold">Scheduled pickup</dt><dd>{{ job.scheduled_on }}</dd></div>
+{% if job.vehicle %}<div><dt class="font-semibold">Vehicle</dt><dd>{{ job.vehicle }}</dd></div><div><dt class="font-semibold">Driver</dt><dd>{{ job.driver }}</dd></div>{% endif %}
+{% if job.delivery_reference %}<div><dt class="font-semibold">Proof of delivery</dt><dd>{{ job.delivery_reference }}</dd></div>{% endif %}
+</dl>
+<section class="mt-6 max-w-xl space-y-3">
+<h2 class="font-semibold">Quotation</h2>
+{% if job.quote %}<a class="link" href="{% url 'customers:quote_detail' job.quote.pk %}">{{ job.quote.title }} · {{ job.quote.get_status_display }}</a>
+{% elif job.status == "booked" %}
+<a class="btn btn-outline" href="{% url 'customers:quote_create' job.customer_id %}">Create customer quote</a>
+<form method="post">{% csrf_token %}{{ quote_form.as_div }}<button class="btn btn-outline" name="action" value="quote">Link quote</button></form>
+{% endif %}
+</section>
+<section class="mt-6 max-w-xl space-y-3">
+<h2 class="font-semibold">Trip status</h2>
+{% if job.status == "booked" %}
+{% if job.quote.status == "accepted" %}<form method="post">{% csrf_token %}{{ departure_form.as_div }}<button class="btn btn-primary" name="action" value="depart">Start trip</button></form>{% endif %}
+<form method="post">{% csrf_token %}<button class="btn btn-outline" name="action" value="cancel">Cancel booking</button></form>
+{% elif job.status == "in_transit" %}<form method="post">{% csrf_token %}{{ delivery_form.as_div }}<button class="btn btn-primary" name="action" value="deliver">Record delivery</button></form>
+{% elif job.status == "delivered" or job.status == "complete" %}
+<h2 class="font-semibold">Final invoice</h2>
+{% if invoice %}<a class="link" href="{% url 'sales:detail' invoice.pk %}">Open invoice · {{ invoice.get_state_display }}</a>
+{% else %}<a class="btn btn-outline" href="{% url 'sales:create' %}?quote={{ job.quote.pk }}">Prepare draft invoice</a>{% endif %}
+{% if job.status == "delivered" %}<form method="post">{% csrf_token %}<button class="btn btn-primary" name="action" value="complete">Complete trip</button></form>{% endif %}
+{% endif %}
+</section>
+{% endblock %}
