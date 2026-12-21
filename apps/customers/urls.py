@@ -5,6 +5,7 @@ from apps.customers import (
     communications,
     contractors,
     delivery,
+    ev,
     pipeline,
     quotes,
     repairs,
@@ -18,6 +19,7 @@ from apps.customers import (
 app_name = "customers"
 
 urlpatterns = [
+    path("ev/", ev.ev_services, name="ev_services"),
     path("solar/", solar.solar, name="solar"),
     path("contractors/", contractors.contractors, name="contractors"),
     path(

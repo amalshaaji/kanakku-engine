@@ -465,3 +465,17 @@ class SolarInstallation(models.Model):
                 condition=models.Q(required_kw__gt=0), name="solar_positive_power"
             ),
         ]
+
+
+class EVService(models.Model):
+    job = models.OneToOneField(
+        RepairJob, on_delete=models.PROTECT, related_name="ev_service"
+    )
+    registration = models.CharField(max_length=80)
+    odometer_km = models.PositiveIntegerField()
+    battery_reference = models.CharField(max_length=100, blank=True)
+    battery_observation = models.TextField(max_length=1000, blank=True)
+    charger_observation = models.TextField(max_length=1000, blank=True)
+    inspected_at = models.DateTimeField(null=True, blank=True)
+    handover_reference = models.CharField(max_length=200, blank=True)
+    handed_over_at = models.DateTimeField(null=True, blank=True)

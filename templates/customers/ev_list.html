@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}EV services | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="EV services" %}
+<section class="max-w-xl mb-6">
+  <h2 class="font-semibold mb-3">Vehicle intake</h2>
+  <form method="post" class="space-y-3">{% csrf_token %}{{ form.as_div }}<button class="btn btn-primary">Create EV service job</button></form>
+</section>
+<div class="overflow-x-auto"><table class="table">
+<thead><tr><th>Vehicle</th><th>Registration</th><th>Customer</th><th>Status</th><th>Received</th></tr></thead>
+<tbody>{% for job in page_obj %}<tr><td><a class="link" href="{% url 'customers:repair_detail' job.pk %}">{{ job.device }}</a></td><td>{{ job.ev_service.registration }}</td><td>{{ job.customer }}</td><td>{{ job.get_status_display }}</td><td>{{ job.created_at }}</td></tr>{% empty %}<tr><td colspan="5">No EV service jobs yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "reports/pagination.html" with page=page_obj parameter="page" %}
+{% endblock %}

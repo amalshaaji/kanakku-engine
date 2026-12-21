@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from apps.audit.services import record_event
@@ -70,6 +71,7 @@ def repairs(request, job_id=None):
         "customer", "quote__converted_invoice"
     )
     if job_id is None:
+        jobs = jobs.filter(ev_service__isnull=True)
         form = IntakeForm(
             request.POST if request.method == "POST" else None, tenant=tenant
         )
@@ -102,12 +104,18 @@ def repairs(request, job_id=None):
             )
             update_job(request, job)
         return redirect("customers:repair_detail", job_id=job.pk)
+    from apps.customers.ev import EVHandoverForm, InspectionForm
+
+    ev = getattr(job, "ev_service", None)
     invoice = job.quote.converted_invoice if job.quote_id else None
     return render(
         request,
         "customers/repair_detail.html",
         {
             "job": job,
+            "ev": ev,
+            "inspection_form": InspectionForm(),
+            "handover_form": EVHandoverForm(),
             "invoice": invoice,
             "parts": job.parts.select_related("item"),
             "quote_form": QuoteLinkForm(job=job),
@@ -134,6 +142,51 @@ def update_job(request, job):
     action = request.POST.get("action")
     if job.status == Status.COMPLETE:
         messages.error(request, "This repair is completed.")
+        return
+    ev = getattr(job, "ev_service", None)
+    if (
+        ev
+        and action == "inspection"
+        and job.status in (Status.INTAKE, Status.REPAIRING)
+    ):
+        from apps.customers.ev import InspectionForm
+
+        form = InspectionForm(request.POST)
+        if form.is_valid():
+            ev.battery_observation = form.cleaned_data["battery_observation"]
+            ev.charger_observation = form.cleaned_data["charger_observation"]
+            ev.inspected_at = timezone.now()
+            ev.save(
+                update_fields=[
+                    "battery_observation",
+                    "charger_observation",
+                    "inspected_at",
+                ]
+            )
+            audit(request, job, "ev.inspected")
+            return
+    if ev and action == "ready" and not ev.inspected_at:
+        messages.error(request, "Record the battery and charger inspections first.")
+        return
+    if (
+        ev
+        and action == "handover"
+        and job.status == Status.READY
+        and not ev.handed_over_at
+    ):
+        from apps.customers.ev import EVHandoverForm
+
+        form = EVHandoverForm(request.POST)
+        if form.is_valid():
+            ev.handover_reference = form.cleaned_data["handover_reference"]
+            ev.handed_over_at = timezone.now()
+            ev.save(update_fields=["handover_reference", "handed_over_at"])
+            audit(request, job, "ev.handed_over")
+            return
+    if ev and action == "complete" and not ev.handed_over_at:
+        messages.error(
+            request, "Record the vehicle handover before completing service."
+        )
         return
     if action == "quote" and not job.quote_id and job.status == Status.INTAKE:
         form = QuoteLinkForm(request.POST, job=job)
