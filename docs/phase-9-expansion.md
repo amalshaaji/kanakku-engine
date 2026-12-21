@@ -103,7 +103,7 @@ cashier-entered count. Counts are calculated on demand.
 | 9.5 Customer communications | In progress | Consent, email campaigns, email and WhatsApp quote delivery and reminders implemented locally. Live WhatsApp verification and SMS delivery remain. |
 | 9.6 Online commerce and logistics | In progress | Public storefront, cart, pending orders and warehouse fulfilment, manual courier tracking and COD reconciliation implemented locally. |
 | 9.7 Outlets and franchise operations | Planned | Outlet access and reporting |
-| 9.8 Industry modules | Planned | Scope and verify each module |
+| 9.8 Industry modules | In progress | Apparel variant workspace, counter sale and size exchange verified locally. Other industry modules remain to be scoped. |
 | 9.9 Mobile and business assistant | Planned | Mobile workflows and assistant actions |
 
 Statuses cover the expansion scope above. Existing sales and inventory features

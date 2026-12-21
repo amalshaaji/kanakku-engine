@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Apparel | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="Apparel" %}
+<div class="mb-4 flex flex-wrap gap-2">
+  <a class="btn btn-ghost" href="{% url 'catalog:list' %}">Catalog</a>
+  {% if can_sell %}
+    <a class="btn btn-primary" href="{% url 'sales:quick_sale' %}">Open counter sale</a>
+    <a class="btn btn-outline" href="{% url 'sales:list' %}">Find invoice for an exchange</a>
+  {% endif %}
+</div>
+<form method="get" class="mb-5 flex flex-wrap items-end gap-2">
+  <label class="grid gap-1" for="apparel-search">Product, SKU, size or colour
+    <input class="input input-bordered" id="apparel-search" name="q" value="{{ search }}" maxlength="100" type="search">
+  </label>
+  <button class="btn btn-outline" type="submit">Search</button>
+</form>
+<div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th scope="col">Variant</th><th scope="col">SKU</th><th scope="col">Unit price</th><th scope="col">Warehouse stock</th><th scope="col">Label</th></tr></thead>
+    <tbody>
+    {% for variant in page_obj %}
+      <tr>
+        <th scope="row"><a class="link" href="{% url 'catalog:detail' variant.pk %}">{{ variant.variant_of.name }} · {{ variant.size }} {{ variant.colour }}</a></th>
+        <td>{{ variant.sku }}</td>
+        <td>{% if variant.price != None %}{{ request.tenant.currency }} {{ variant.price|floatformat:"-4" }}{% else %}—{% endif %}</td>
+        <td>{% for balance in variant.warehouse_stock %}<div>{{ balance.warehouse.code }} · {{ balance.quantity|floatformat:"-4" }} {{ balance.unit }}</div>{% empty %}No stock recorded{% endfor %}</td>
+        <td><a class="link" href="{% url 'catalog:barcode_label' variant.pk %}">Print barcode<span class="sr-only"> for {{ variant.sku }}</span></a></td>
+      </tr>
+    {% empty %}<tr><td colspan="5">No matching variants. Add sizes and colours from a product’s catalog page.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "reports/pagination.html" with page=page_obj parameter="page" %}
+{% endblock %}

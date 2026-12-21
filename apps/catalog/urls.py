@@ -1,10 +1,11 @@
 from django.urls import path
 
-from apps.catalog import checkout, cod, fulfilment, storefront, tracking, views
+from apps.catalog import apparel, checkout, cod, fulfilment, storefront, tracking, views
 
 app_name = "catalog"
 
 urlpatterns = [
+    path("apparel/", apparel.apparel, name="apparel"),
     path(
         "orders/<uuid:order_id>/tracking/",
         tracking.update_tracking,

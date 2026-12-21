@@ -4,6 +4,7 @@
 {% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Catalog" %}{% endblock %}
 
 {% block content %}
+<a class="btn btn-outline mb-4" href="{% url 'catalog:apparel' %}">Apparel</a>
 {% if can_review_storefront_orders %}
   <a class="btn btn-outline mb-4" href="{% url 'catalog:order_queue' %}">Online orders</a>
 {% endif %}
