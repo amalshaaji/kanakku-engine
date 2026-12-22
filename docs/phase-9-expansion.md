@@ -104,7 +104,7 @@ cashier-entered count. Counts are calculated on demand.
 | 9.6 Online commerce and logistics | In progress | Public storefront, cart, pending orders and warehouse fulfilment, manual courier tracking and COD reconciliation implemented locally. |
 | 9.7 Outlets and franchise operations | Planned | Outlet access and reporting |
 | 9.8 Industry modules | In progress | All seven industry workflows implemented and verified locally, including EV service intake, inspection, handover and invoicing. |
-| 9.9 Mobile and business assistant | Planned | Mobile workflows and assistant actions |
+| 9.9 Mobile and business assistant | In progress | Mobile task shortcuts, supported natural-language reports and reviewed customer follow-ups verified locally. |
 
 Statuses cover the expansion scope above. Existing sales and inventory features
 are already recorded in the feature comparison.

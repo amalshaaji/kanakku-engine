@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Business assistant | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="Business assistant" %}
+<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+{% if can_sell %}<a class="btn btn-primary h-auto min-h-12" href="{% url 'sales:quick_sale' %}">Counter sale</a>{% endif %}
+<a class="btn btn-outline min-h-12" href="{% url 'inventory:stock' %}">Check stock</a>
+<a class="btn btn-outline min-h-12" href="{% url 'sales:list' %}">Invoices</a>
+<a class="btn btn-outline min-h-12" href="{% url 'customers:follow_ups' %}">Follow-ups</a>
+</div>
+<div class="grid gap-6 lg:grid-cols-2">
+<section class="card border border-base-300 bg-base-100 p-5 space-y-4">
+<h2 class="text-lg font-semibold">Ask about your business</h2>
+<p class="text-sm">Ask about total sales, outstanding balances, overdue invoices, receipts, stock or due follow-ups. Answers cover the current workspace and its recorded totals.</p>
+<form method="post" class="space-y-3">{% csrf_token %}{{ question_form.as_div }}<button class="btn btn-primary" name="action" value="ask">Ask</button></form>
+{% if answer %}<div class="rounded-box border border-base-300 p-4" role="status"><p>{{ answer }}</p>{% if source %}<a class="link mt-2 inline-block" href="{% url source %}">Open source report</a>{% endif %}</div>{% endif %}
+</section>
+{% if can_manage %}
+<section class="card border border-base-300 bg-base-100 p-5 space-y-4">
+<h2 class="text-lg font-semibold">Prepare a customer follow-up</h2>
+{% if preview %}
+<dl class="space-y-2"><div><dt class="font-semibold">Customer</dt><dd>{{ preview.customer }}</dd></div><div><dt class="font-semibold">Due date</dt><dd>{{ preview.due_on }}</dd></div><div><dt class="font-semibold">Note</dt><dd class="whitespace-pre-wrap">{{ preview.body }}</dd></div></dl>
+<form method="post">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><button class="btn btn-primary" name="action" value="confirm">Confirm follow-up</button><a class="btn btn-ghost" href="{% url 'dashboard:assistant' %}">Cancel</a></form>
+{% else %}
+<form method="post" class="space-y-3">{% csrf_token %}{{ reminder_form.as_div }}<button class="btn btn-outline" name="action" value="review">Review follow-up</button></form>
+{% endif %}
+</section>
+{% endif %}
+</div>
+{% endblock %}
