@@ -1,0 +1,52 @@
+<div class="plan-offers">
+  {% for plan in plans %}
+  <article class="plan-offer{% if plan.period_days %} plan-offer--pro{% endif %}" aria-labelledby="offer-{{ plan.code }}">
+    <header class="plan-offer__summary">
+      <div class="plan-offer__identity">
+        {% if is_plan_picker %}
+        <h2 id="offer-{{ plan.code }}" class="plan-offer__name">{{ plan.name }}</h2>
+        {% else %}
+        <h3 id="offer-{{ plan.code }}" class="sr-only">{{ plan.name }}</h3>
+        {% endif %}
+        <div{% if is_plan_picker %} class="plan-offer__brand"{% endif %}>{% include "billing/plan_brand.html" %}</div>
+        {% if not subscription and plan == current_plan %}
+        <span class="plan-offer__badge">Current plan</span>
+        {% elif not subscription and plan.period_days and trial_state == "eligible" %}
+        <span class="plan-offer__badge">{{ trial_days }}-day free trial</span>
+        {% endif %}
+      </div>
+      {% if plan.period_days %}
+      <p class="plan-offer__price">₹{{ plan.price|floatformat:0 }} <span>per {{ plan.period_days }} days</span></p>
+      <p class="plan-offer__terms">Billed after use. Paid use starts after owner confirmation.</p>
+      {% else %}
+      <p class="plan-offer__price">Free forever</p>
+      <p class="plan-offer__terms">Start invoicing and managing stock without payment details.</p>
+      {% endif %}
+    </header>
+    <div class="plan-offer__details">
+      <ul class="plan-offer__features" role="list">
+        <li><span aria-hidden="true">✓</span>Up to {{ plan.internal_user_limit }} internal users, including the owner</li>
+        <li><span aria-hidden="true">✓</span>{% if plan.owner_admin_only %}Owner and Admin roles{% else %}Owner, Admin, Manager, Staff and Viewer roles{% endif %}</li>
+        <li><span aria-hidden="true">✓</span>Unlimited invoices, PDFs and payment recording</li>
+        <li><span aria-hidden="true">✓</span>Purchasing and inventory across {% if plan.period_days %}multiple warehouses{% else %}one warehouse{% endif %}</li>
+        {% if plan.period_days %}
+        <li><span aria-hidden="true">✓</span>Stock transfers, reorder tools and advanced reports</li>
+        {% else %}
+        <li><span aria-hidden="true">✓</span>Standard financial reports and exports</li>
+        {% endif %}
+      </ul>
+      {% if not subscription %}
+        {% if plan.period_days %}
+          {% if can_subscribe %}
+            {% if trial_state == "eligible" or trial_state == "trial" or trial_state == "expired" %}
+              <a class="btn btn-primary plan-offer__action" href="{% url 'billing:pro_preview' %}">{% if trial_state == "trial" %}View trial{% elif trial_state == "expired" %}Review trial options{% elif is_plan_picker %}Choose Pro{% else %}Review Pro{% endif %}</a>
+            {% endif %}
+          {% endif %}
+        {% elif plan == current_plan %}
+          <a class="btn btn-outline plan-offer__action" href="{% url 'dashboard:index' %}">{% if is_plan_picker %}Choose Basic{% else %}Continue with Basic{% endif %}</a>
+        {% endif %}
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>

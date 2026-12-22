@@ -20,6 +20,7 @@ from django.db.models import (
 )
 from django.db.models.functions import Coalesce
 
+from apps.billing.access import require_pro
 from apps.inventory.models import SalesDispatchLine, StockMovement
 from apps.reports.financial import in_period
 from apps.sales.models import InvoiceLine
@@ -45,6 +46,7 @@ def scalar(query, group, expression, output):
 
 
 def profitability_lines(tenant, filters):
+    require_pro(tenant)
     # Original invoice dates select the cohort. Issued corrections and dispatch
     # costs are its current lifetime state, even when posted outside that range.
     rows = InvoiceLine.objects.filter(

@@ -6,6 +6,9 @@ from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 
+from apps.audit.models import AuditEvent
+from apps.billing.catalogue import BASIC
+from apps.billing.models import PlanSelection, Subscription
 from apps.tenants.middleware import ACTIVE_TENANT_SESSION_KEY
 from apps.tenants.models import Invitation, Tenant, TenantMembership
 
@@ -106,8 +109,13 @@ class TenantOnboardingTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, reverse("billing:choose"))
+        self.assertRedirects(response, reverse("dashboard:index"))
         tenant = Tenant.objects.get(slug="northwind-services")
+        event = AuditEvent.objects.get(tenant=tenant, action="tenant.created")
+        self.assertEqual(event.metadata["plan"], BASIC.code)
+        self.assertFalse(Subscription.objects.filter(tenant=tenant).exists())
+        self.assertFalse(PlanSelection.objects.filter(tenant=tenant).exists())
+
         membership = TenantMembership.objects.get(tenant=tenant, user=user)
         self.assertEqual(membership.role, TenantMembership.Role.OWNER)
         self.assertEqual(membership.status, TenantMembership.Status.ACTIVE)

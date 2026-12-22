@@ -1,6 +1,5 @@
 from functools import wraps
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -54,11 +53,7 @@ def create_tenant(request):
             else:
                 request.session[ACTIVE_TENANT_SESSION_KEY] = str(tenant.pk)
                 messages.success(request, f"{tenant.name} is ready.")
-                return redirect(
-                    "billing:choose"
-                    if settings.BILLING_ONBOARDING_ENABLED
-                    else "dashboard:index"
-                )
+                return redirect("dashboard:index")
     else:
         form = TenantCreateForm(initial={"timezone": "UTC"})
 
@@ -89,9 +84,16 @@ def switch_tenant(request):
 @login_required
 @tenant_permission_required("team.manage")
 def team(request):
-    invitation_form = InvitationCreateForm()
+    invitation_form = InvitationCreateForm(
+        request.POST if request.method == "POST" else None
+    )
+    if not request.has_pro_access:
+        invitation_form.fields["role"].choices = [
+            (value, label)
+            for value, label in invitation_form.fields["role"].choices
+            if value in {"owner", "admin"}
+        ]
     if request.method == "POST":
-        invitation_form = InvitationCreateForm(request.POST)
         if invitation_form.is_valid():
             try:
                 create_invitation(

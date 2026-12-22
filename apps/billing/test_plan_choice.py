@@ -15,7 +15,7 @@ from apps.tenants.models import Tenant
 
 @override_settings(**CONFIG)
 class PlanChoiceTests(BillingFixtures, TestCase):
-    def test_default_owner_landing_shows_plan_choice_with_supplied_logos(self):
+    def test_basic_owner_lands_on_dashboard_and_can_compare_current_offers(self):
         for name, price in [("Basic", 29900), ("Pro", 49900)]:
             BillingPlan.objects.create(
                 code=f"{name.lower()}-logo-test",
@@ -32,18 +32,21 @@ class PlanChoiceTests(BillingFixtures, TestCase):
             visible=True,
         )
         self.assertRedirects(
-            self.client.get(reverse("billing:after_login")), reverse("billing:choose")
+            self.client.get(reverse("billing:after_login")), reverse("dashboard:index")
         )
         response = self.client.get(reverse("billing:choose"))
         self.assertContains(response, "Choose your plan")
         self.assertContains(response, "brand/kanakku-basic-logo.svg")
         self.assertContains(response, "brand/kanakku-pro-logo.svg")
-        self.assertContains(response, "₹299.00")
-        self.assertContains(response, "₹499.00")
+        self.assertContains(response, "₹299", count=1)
+        self.assertNotContains(response, "₹499")
         self.assertContains(response, "Choose Basic")
         self.assertContains(response, "Choose Pro")
-        self.assertContains(response, "Payments are unavailable for this plan.")
-        self.assertNotContains(response, "Choose Legacy Monthly")
+        self.assertContains(response, "Free forever")
+        self.assertContains(response, "per 30 days")
+        self.assertNotContains(response, "Legacy Monthly")
+        self.assertNotContains(response, "monthly billing cycles")
+        self.assertNotContains(response, reverse("billing:select"))
         self.assertFalse(PlanSelection.objects.exists())
         self.assertFalse(Subscription.objects.exists())
 

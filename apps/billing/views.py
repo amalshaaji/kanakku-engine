@@ -2,14 +2,14 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Q
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseRedirect
 from django.shortcuts import redirect, render
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
+from apps.billing.catalogue import OFFERS, PRO, RESERVED_CODES
 from apps.billing.features import PLAN_COMPARISON
-from apps.billing.models import BillingPlan, PlanSelection, Subscription
+from apps.billing.models import PlanSelection, Subscription
 from apps.billing.provider import BillingUnavailable, configured, webhooks_configured
 from apps.billing.services import (
     accept_webhook,
@@ -20,6 +20,8 @@ from apps.billing.services import (
     select_plan,
     start_checkout,
     team_usage,
+    trial_context,
+    update_trial,
     validate_plan_team_fit,
 )
 from apps.billing.standard import configured as standard_configured
@@ -45,7 +47,7 @@ def after_login(request):
         return redirect(
             "dashboard:index" if access_is_current(subscription) else "billing:review"
         )
-    return redirect("billing:choose")
+    return redirect("dashboard:index")
 
 
 @login_required
@@ -56,25 +58,43 @@ def choose(request):
     require_billing_access(request.tenant, request.user, owner_only=True)
     if Subscription.objects.filter(tenant=request.tenant).exists():
         return redirect("billing:review")
-    selection = (
-        PlanSelection.objects.filter(tenant=request.tenant)
-        .select_related("plan")
-        .first()
-    )
     return render(
         request,
         "billing/choose.html",
-        {
-            "plans": BillingPlan.objects.filter(
-                Q(visible=True) | Q(published=True),
-                mode=settings.RAZORPAY_MODE,
-                name__in=("Basic", "Pro"),
-            ).order_by("amount_paise", "pk"),
-            "selection": selection,
-            "checkout_configured": configured(),
-            "test_mode": settings.RAZORPAY_MODE == "test",
-        },
+        {"plans": OFFERS, **trial_context(request.tenant)},
     )
+
+
+@login_required
+@require_GET
+def pro_preview(request):
+    require_billing_access(request.tenant, request.user, owner_only=True)
+    if Subscription.objects.filter(tenant=request.tenant).exists():
+        return redirect("billing:overview")
+    return render(
+        request,
+        "billing/pro_preview.html",
+        {"plan": PRO, **trial_context(request.tenant)},
+    )
+
+
+@login_required
+@require_POST
+def trial_action(request):
+    if request.POST.get("tenant") != str(getattr(request.tenant, "pk", "")):
+        return HttpResponseBadRequest("Your workspace changed. Review the plan again.")
+    try:
+        update_trial(
+            tenant=request.tenant,
+            actor=request.user,
+            action=request.POST.get("action"),
+            offer_code=request.POST.get("offer"),
+            consent=request.POST.get("consent") == "yes",
+            request_id=request.request_id,
+        )
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+    return redirect("billing:pro_preview")
 
 
 @login_required
@@ -109,7 +129,7 @@ def review(request):
         .first()
     )
     plan = subscription.plan if subscription else selection.plan if selection else None
-    if plan is None:
+    if plan is None or (not subscription and plan.code in RESERVED_CODES):
         return redirect("billing:choose")
     fit_error = ""
     try:
@@ -125,7 +145,8 @@ def review(request):
             "subscription": subscription,
             "selection": selection,
             "can_checkout": bool(
-                configured()
+                plan.code not in RESERVED_CODES
+                and configured()
                 and plan.published
                 and plan.mode == settings.RAZORPAY_MODE
                 and eligible
@@ -136,7 +157,9 @@ def review(request):
             "mode_mismatch": plan.mode != settings.RAZORPAY_MODE,
             "access_current": access_is_current(subscription),
             "standard_available": bool(
-                standard_configured() and (plan.mode != "live" or plan.published)
+                plan.code not in RESERVED_CODES
+                and standard_configured()
+                and (plan.mode != "live" or plan.published)
             ),
         },
     )
@@ -145,23 +168,27 @@ def review(request):
 @login_required
 @require_GET
 def overview(request):
+    from apps.billing.postpaid_checkout import configured as postpaid_configured
+
     require_billing_access(request.tenant, request.user)
     subscription = (
         Subscription.objects.filter(tenant=request.tenant)
         .select_related("plan")
         .first()
     )
+    context = trial_context(request.tenant, subscription)
     return render(
         request,
         "billing/overview.html",
         {
             "subscription": subscription,
-            "plans": BillingPlan.objects.filter(
-                Q(visible=True) | Q(published=True), mode=settings.RAZORPAY_MODE
-            ).order_by("amount_paise", "pk"),
+            "plans": OFFERS,
+            **context,
             "checkout_available": configured(),
+            "postpaid_checkout_available": postpaid_configured(),
             "test_mode": settings.RAZORPAY_MODE == "test",
-            "enforced": settings.SUBSCRIPTIONS_ENFORCED,
+            "enforced": settings.SUBSCRIPTIONS_ENFORCED
+            or settings.PLAN_ACCESS_ENFORCED,
             "access_current": access_is_current(subscription),
             "invoice_usage": invoice_usage(request.tenant),
             "team_usage": team_usage(request.tenant),

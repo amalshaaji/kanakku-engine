@@ -1,0 +1,36 @@
+{% load tz %}
+<section class="card mt-8 border border-base-300 bg-base-100" aria-labelledby="postpaid-bill-heading">
+  <div class="card-body">
+    <h2 id="postpaid-bill-heading" class="card-title">Billing history</h2>
+    {% if postpaid_bill %}
+      <div class="flex flex-wrap justify-between gap-3">
+        <div>
+          <p class="text-sm">Outstanding balance</p>
+          <p class="text-2xl font-semibold">₹{% if postpaid_bill.paid_at %}0.00{% else %}{{ postpaid_bill.amount|floatformat:2 }}{% endif %}</p>
+        </div>
+        <p class="badge badge-outline">{% if postpaid_bill.paid_at %}Paid{% elif trial_state == "overdue" %}Overdue{% else %}Due{% endif %}</p>
+      </div>
+      {% if postpaid_bill.reminder_at and trial_state == "grace" %}
+        <div class="alert" role="status">Payment reminder. The grace period ends {{ postpaid_bill.grace_end|timezone:request.tenant.timezone|date:"j M Y, H:i T" }}.</div>
+      {% endif %}
+      {% if can_subscribe and postpaid_checkout_available and not postpaid_bill.paid_at %}
+        <a class="btn btn-primary self-start" href="{% url 'billing:postpaid_pay' postpaid_bill.pk %}">Pay ₹{{ postpaid_bill.amount|floatformat:0 }} in Test Mode</a>
+      {% endif %}
+      <article class="border-t border-base-300 pt-4" aria-labelledby="bill-record-heading">
+        <h3 id="bill-record-heading" class="font-semibold">Simulated Pro bill</h3>
+        <dl class="mt-3 grid gap-4 sm:grid-cols-2">
+          <div><dt class="text-sm">Billed amount</dt><dd>₹{{ postpaid_bill.amount|floatformat:2 }}</dd></div>
+          <div><dt class="text-sm">Issued</dt><dd>{{ postpaid_bill.issued_at|timezone:request.tenant.timezone|date:"j M Y, H:i T" }}</dd></div>
+          <div><dt class="text-sm">Usage started</dt><dd>{{ postpaid_bill.period_start|timezone:request.tenant.timezone|date:"j M Y, H:i T" }}</dd></div>
+          <div><dt class="text-sm">Usage ended</dt><dd>{{ postpaid_bill.period_end|timezone:request.tenant.timezone|date:"j M Y, H:i T" }}</dd></div>
+          <div><dt class="text-sm">Payment due</dt><dd>{{ postpaid_bill.due_at|timezone:request.tenant.timezone|date:"j M Y, H:i T" }}</dd></div>
+          {% if postpaid_bill.paid_at %}
+          <div><dt class="text-sm">Simulated payment verified</dt><dd>{{ postpaid_bill.paid_at|timezone:request.tenant.timezone|date:"j M Y, H:i T" }}</dd></div>
+          {% endif %}
+        </dl>
+      </article>
+    {% else %}
+      <p>No bills issued.</p>
+    {% endif %}
+  </div>
+</section>

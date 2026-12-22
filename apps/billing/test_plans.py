@@ -24,7 +24,7 @@ from apps.billing.tests import CONFIG, BillingFixtures
 
 @override_settings(**CONFIG)
 class PlanProvisioningTests(BillingFixtures, TestCase):
-    def test_basic_and_pro_catalogue_has_approved_prices_without_checkout(self):
+    def test_historical_prices_survive_but_only_current_offers_are_displayed(self):
         migration = importlib.import_module(
             "apps.billing.migrations.0005_basic_and_pro_plans"
         )
@@ -47,8 +47,8 @@ class PlanProvisioningTests(BillingFixtures, TestCase):
         response = self.client.get(reverse("billing:overview"))
         self.assertContains(response, "Basic")
         self.assertContains(response, "Pro")
-        self.assertContains(response, "₹299.00", count=1)
-        self.assertContains(response, "₹499.00", count=1)
+        self.assertContains(response, "₹299", count=1)
+        self.assertNotContains(response, "₹499")
         self.assertNotContains(response, "Continue to Razorpay")
 
     def test_catalogue_update_preserves_existing_subscription_plan_binding(self):
@@ -96,7 +96,7 @@ class PlanProvisioningTests(BillingFixtures, TestCase):
             **overrides,
         }
 
-    def test_approved_draft_is_visible_at_299_but_cannot_start_checkout(self):
+    def test_legacy_draft_is_preserved_but_unavailable_for_checkout(self):
         seed = importlib.import_module(
             "apps.billing.migrations.0004_approved_monthly_plan"
         )
@@ -111,9 +111,9 @@ class PlanProvisioningTests(BillingFixtures, TestCase):
         self.assertFalse(plan.published)
         self.assertIsNone(plan.razorpay_plan_id)
         response = self.client.get(reverse("billing:overview"))
-        self.assertContains(response, "₹299.00")
-        self.assertContains(response, "12 monthly billing cycles")
-        self.assertContains(response, "Payments for this plan are not enabled yet")
+        self.assertContains(response, "Free forever")
+        self.assertNotContains(response, "12 monthly billing cycles")
+        self.assertNotContains(response, plan.code)
         with patch("apps.billing.services.api") as api:
             with self.assertRaises(Http404):
                 start_checkout(

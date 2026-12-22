@@ -8,7 +8,7 @@
   </dl>
   <div class="kp-operations">
     <section>
-      <h3>Subscriptions</h3>
+      <h3>Provider subscriptions</h3>
       <ul>
         {% for row in platform_subscriptions %}
           <li><span>{{ row.plan__mode|title }} · {{ row.status|capfirst }}</span><strong>{{ row.count }}</strong></li>
@@ -24,5 +24,28 @@
       </ul>
     </section>
   </div>
+  <section class="kp-overview" aria-labelledby="platform-postpaid-title">
+    <h2 id="platform-postpaid-title">Simulated postpaid billing</h2>
+    <dl class="kp-metrics kp-billing-metrics">
+      <div><dt>Billed</dt><dd>₹{{ platform_postpaid.billed|floatformat:2 }}</dd></div>
+      <div><dt>Verified receipts</dt><dd>₹{{ platform_postpaid.receipts|floatformat:2 }}</dd></div>
+      <div><dt>Outstanding</dt><dd>₹{{ platform_postpaid.outstanding|floatformat:2 }}</dd></div>
+    </dl>
+    <div class="kp-operations">
+      <section aria-labelledby="platform-billing-states">
+        <h3 id="platform-billing-states">Workspace billing states</h3>
+        <ul>
+          {% for label, count in platform_postpaid.states %}
+            <li><span>{{ label }}</span><strong>{{ count }}</strong></li>
+          {% endfor %}
+        </ul>
+      </section>
+      <section aria-labelledby="platform-billing-records">
+        <h3 id="platform-billing-records">Billing records</h3>
+        <p>Figures are for simulated bills. Provider subscriptions are listed separately.</p>
+        <p class="kp-billing-link"><a class="kp-button" href="{% url 'admin:billing_postpaidbill_changelist' %}">Review simulated bills</a></p>
+      </section>
+    </div>
+  </section>
 </section>
 {% endif %}

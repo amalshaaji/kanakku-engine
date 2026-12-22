@@ -13,7 +13,20 @@ from django.http import Http404
 from django.utils import timezone
 
 from apps.audit.services import record_event
-from apps.billing.models import BillingEvent, BillingPlan, PlanSelection, Subscription
+from apps.billing.catalogue import (
+    PRO,
+    RESERVED_CODES,
+    TRIAL_DAYS,
+    postpaid_access_state,
+    workspace_plan,
+)
+from apps.billing.models import (
+    BillingEvent,
+    BillingPlan,
+    PlanSelection,
+    ProTrial,
+    Subscription,
+)
 from apps.billing.provider import BillingUnavailable, api, configured, valid_signature
 from apps.sales.models import Invoice
 from apps.tenants.models import Invitation, Tenant, TenantMembership
@@ -41,6 +54,108 @@ def require_billing_access(tenant, actor, *, owner_only=False, lock=False):
         raise PermissionDenied
 
 
+def trial_simulation_enabled():
+    # No production flag can turn a rehearsal into a paid contract.
+    return (
+        settings.DEPLOYMENT_ENVIRONMENT in {"test", "development"}
+        and settings.RAZORPAY_MODE == "test"
+    )
+
+
+def trial_context(tenant, subscription=None):
+    trial = None if subscription else ProTrial.objects.filter(tenant=tenant).first()
+    simulation = trial_simulation_enabled()
+    now = timezone.now()
+    bill = None
+    if simulation and trial and trial.decision == ProTrial.Decision.CONFIRM:
+        bill = getattr(trial, "postpaid_bill", None)
+    state = postpaid_access_state(trial, bill, now, simulation=simulation)
+    return {
+        "trial": trial,
+        "postpaid_bill": bill,
+        "trial_state": state,
+        "trial_days": TRIAL_DAYS,
+        "current_plan": workspace_plan(subscription, state),
+        "simulation": simulation,
+        "period_end": (
+            trial.decided_at + timedelta(days=trial.period_days)
+            if state == "confirmed"
+            else None
+        ),
+    }
+
+
+@transaction.atomic
+def update_trial(*, tenant, actor, action, offer_code, consent=False, request_id=""):
+    require_billing_access(tenant, actor, owner_only=True, lock=True)
+    if Subscription.objects.filter(tenant=tenant).exists():
+        raise ValidationError("This workspace already has a subscription record.")
+    if offer_code != PRO.code:
+        raise ValidationError("Review the current Pro terms before continuing.")
+    trial = ProTrial.objects.select_for_update().filter(tenant=tenant).first()
+    now = timezone.now()
+    if action == "start":
+        if trial:
+            return trial
+        validate_plan_team_fit(tenant, PRO)
+        trial = ProTrial.objects.create(
+            tenant=tenant,
+            started_by=actor,
+            started_at=now,
+            ends_at=now + timedelta(days=TRIAL_DAYS),
+            offer_code=PRO.code,
+            amount_paise=PRO.amount_paise,
+            period_days=PRO.period_days,
+        )
+        event = "billing.trial_started"
+    else:
+        if not trial or action not in ProTrial.Decision.values:
+            raise ValidationError("Invalid trial decision.")
+        if now < trial.ends_at:
+            raise ValidationError("You can decide when your free trial ends.")
+        if action == ProTrial.Decision.CONFIRM:
+            if not trial_simulation_enabled():
+                raise ValidationError("Paid Pro enrollment is not available yet.")
+            if consent is not True:
+                raise ValidationError("Confirm the Pro price and billing period first.")
+            if (trial.offer_code, trial.amount_paise, trial.period_days) != (
+                PRO.code,
+                PRO.amount_paise,
+                PRO.period_days,
+            ):
+                raise ValidationError(
+                    "The offer changed. Contact support to review it."
+                )
+        if trial.decision:
+            if trial.decision != action:
+                raise ValidationError("This trial already has a recorded decision.")
+            return trial
+        if action == ProTrial.Decision.CONFIRM:
+            validate_plan_team_fit(tenant, PRO)
+        trial.decision, trial.decided_by, trial.decided_at = action, actor, now
+        trial.save(update_fields=["decision", "decided_by", "decided_at"])
+        event = (
+            "billing.trial_consent_simulated"
+            if action == ProTrial.Decision.CONFIRM
+            else "billing.trial_declined"
+        )
+    record_event(
+        tenant=tenant,
+        actor=actor,
+        action=event,
+        entity_type="pro_trial",
+        entity_id=trial.pk,
+        correlation_id=request_id,
+        metadata={
+            "offer": trial.offer_code,
+            "amount_paise": trial.amount_paise,
+            "period_days": trial.period_days,
+            "trial_ends_at": trial.ends_at.isoformat(),
+        },
+    )
+    return trial
+
+
 @transaction.atomic
 def select_plan(*, tenant, actor, plan_code, request_id=""):
     require_billing_access(tenant, actor, owner_only=True, lock=True)
@@ -50,7 +165,7 @@ def select_plan(*, tenant, actor, plan_code, request_id=""):
             "Review its status before changing plans."
         )
     try:
-        plan = BillingPlan.objects.get(
+        plan = BillingPlan.objects.exclude(code__in=RESERVED_CODES).get(
             Q(visible=True) | Q(published=True),
             code=plan_code,
             mode=settings.RAZORPAY_MODE,
@@ -133,11 +248,13 @@ def enforce_invoice_capacity(tenant):
     subscription = (
         Subscription.objects.filter(tenant=tenant).select_related("plan").first()
     )
-    if not access_is_current(subscription):
+    if subscription is not None and not access_is_current(subscription):
         raise ValidationError(
             "An active, verified subscription is required to issue a new invoice. "
             "Contact your business owner."
         )
+    if subscription is None:
+        return  # Free Basic includes unlimited invoices.
     limit = subscription.plan.monthly_invoice_limit
     if limit is not None and invoice_usage(tenant) >= limit:
         raise ValidationError(
@@ -158,17 +275,17 @@ def team_usage(tenant):
 
 
 def enforce_team_capacity(tenant, role, *, accepting=False):
-    if not settings.SUBSCRIPTIONS_ENFORCED:
+    if not (settings.SUBSCRIPTIONS_ENFORCED or settings.PLAN_ACCESS_ENFORCED):
         return
     Tenant.objects.select_for_update().get(pk=tenant.pk)
     subscription = (
         Subscription.objects.filter(tenant=tenant).select_related("plan").first()
     )
-    if not access_is_current(subscription):
+    if subscription is not None and not access_is_current(subscription):
         raise ValidationError(
             "An active, verified subscription is required to add a team member."
         )
-    plan = subscription.plan
+    plan = trial_context(tenant, subscription)["current_plan"]
     if plan.owner_admin_only and role not in {"owner", "admin"}:
         raise ValidationError(
             "Basic supports Owner and Admin roles. Choose Admin or review your plan."
@@ -273,7 +390,7 @@ def start_checkout(*, tenant, actor, plan_code, request_id="", require_selection
     if not configured():
         raise BillingUnavailable
     try:
-        plan = BillingPlan.objects.get(
+        plan = BillingPlan.objects.exclude(code__in=RESERVED_CODES).get(
             code=plan_code, published=True, mode=settings.RAZORPAY_MODE
         )
     except BillingPlan.DoesNotExist:

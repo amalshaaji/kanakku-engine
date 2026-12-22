@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.audit.services import record_event
+from apps.billing.catalogue import BASIC
 from apps.billing.services import enforce_team_capacity
 from apps.tenants.models import Invitation, Tenant, TenantMembership
 from apps.tenants.permissions import membership_has_permission
@@ -39,6 +40,7 @@ def create_tenant_for_owner(*, owner, form_data, correlation_id=""):
                     tenant=tenant,
                     actor=owner,
                     action="tenant.created",
+                    metadata={"plan": BASIC.code},
                     entity_type="tenant",
                     entity_id=tenant.pk,
                     correlation_id=correlation_id,

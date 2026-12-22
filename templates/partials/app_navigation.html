@@ -9,7 +9,7 @@
   <div class="workspace-nav-main">
     <div class="workspace-nav-group" role="group" aria-label="Workspace overview">
   <a class="workspace-nav-link {% if request.resolver_match.view_name == 'dashboard:index' %}is-active{% endif %}" href="{% url 'dashboard:index' %}" {% if request.resolver_match.view_name == 'dashboard:index' %}aria-current="page"{% endif %}><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Overview</span></a>
-  <a class="workspace-nav-link {% if request.resolver_match.view_name == 'dashboard:custom' %}is-active{% endif %}" href="{% url 'dashboard:custom' %}" {% if request.resolver_match.view_name == 'dashboard:custom' %}aria-current="page"{% endif %}><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v11H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 18h7v3H3z"/></svg><span>My dashboard</span></a>
+{% if request.has_pro_access %}  <a class="workspace-nav-link {% if request.resolver_match.view_name == 'dashboard:custom' %}is-active{% endif %}" href="{% url 'dashboard:custom' %}" {% if request.resolver_match.view_name == 'dashboard:custom' %}aria-current="page"{% endif %}><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v11H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 18h7v3H3z"/></svg><span>My dashboard</span></a>{% endif %}
   </div>
     <a class="workspace-nav-link" href="{% url 'dashboard:assistant' %}" {% if request.resolver_match.view_name == 'dashboard:assistant' %}aria-current="page"{% endif %}><span>Business assistant</span></a>
     <div class="workspace-nav-group" role="group" aria-label="Sales">
@@ -31,14 +31,17 @@
         <div class="workspace-nav-submenu">
   <a class="workspace-nav-sublink {% if request.resolver_match.view_name == 'reports:home' %}is-active{% endif %}" href="{% url 'reports:home' %}" {% if request.resolver_match.view_name == 'reports:home' %}aria-current="page"{% endif %}>All reports</a>
   <a class="workspace-nav-sublink {% if request.resolver_match.view_name == 'reports:financial' %}is-active{% endif %}" href="{% url 'reports:financial' %}" {% if request.resolver_match.view_name == 'reports:financial' %}aria-current="page"{% endif %}>Financial reports</a>
-  <a class="workspace-nav-sublink {% if request.resolver_match.view_name == 'reports:operations' %}is-active{% endif %}" href="{% url 'reports:operations' %}" {% if request.resolver_match.view_name == 'reports:operations' %}aria-current="page"{% endif %}>Purchase &amp; inventory reports</a>
-  <a class="workspace-nav-sublink {% if request.resolver_match.view_name == 'reports:profitability' %}is-active{% endif %}" href="{% url 'reports:profitability' %}" {% if request.resolver_match.view_name == 'reports:profitability' %}aria-current="page"{% endif %}>Invoice gross margin</a>
-  <a class="workspace-nav-sublink {% if request.resolver_match.view_name == 'reports:net_profit' %}is-active{% endif %}" href="{% url 'reports:net_profit' %}" {% if request.resolver_match.view_name == 'reports:net_profit' %}aria-current="page"{% endif %}>Net profit</a>
+{% if request.has_pro_access %}  <a class="workspace-nav-sublink {% if request.resolver_match.view_name == 'reports:operations' %}is-active{% endif %}" href="{% url 'reports:operations' %}" {% if request.resolver_match.view_name == 'reports:operations' %}aria-current="page"{% endif %}>Purchase &amp; inventory reports</a>{% endif %}
+{% if request.has_pro_access %}  <a class="workspace-nav-sublink {% if request.resolver_match.view_name == 'reports:profitability' %}is-active{% endif %}" href="{% url 'reports:profitability' %}" {% if request.resolver_match.view_name == 'reports:profitability' %}aria-current="page"{% endif %}>Invoice gross margin</a>{% endif %}
+{% if request.has_pro_access %}  <a class="workspace-nav-sublink {% if request.resolver_match.view_name == 'reports:net_profit' %}is-active{% endif %}" href="{% url 'reports:net_profit' %}" {% if request.resolver_match.view_name == 'reports:net_profit' %}aria-current="page"{% endif %}>Net profit</a>{% endif %}
   </div>
       </details>
     </div>
   </div>
   <div class="workspace-nav-footer">
+    {% if request.tenant_membership.role == "owner" or request.tenant_membership.role == "manager" or request.tenant_membership.role == "staff" %}
+    <a class="workspace-nav-link" href="{% url 'tenants:outlets' %}" {% if request.resolver_match.view_name == 'tenants:outlets' %}aria-current="page"{% endif %}><span>Outlets</span></a>
+    {% endif %}
     {% if request.can_manage_tenant_team %}
     <details class="workspace-nav-disclosure" {% if request.resolver_match.app_name == 'billing' or request.resolver_match.view_name == 'dashboard:pilot' or request.resolver_match.view_name == 'tenants:team' %}open{% endif %}>
       <summary class="workspace-nav-link"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m9 3-1 3-3 1-2 3 2 2-1 3 2 3 3-1 2 3h3l1-3 3-1 2-3-2-2 1-3-2-3-3 1-2-3Z"/></svg><span>Workspace settings</span><svg class="workspace-nav-chevron" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m7 4 6 6-6 6"/></svg></summary>

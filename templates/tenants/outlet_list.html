@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Outlets | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="Outlets" %}
+{% if can_manage %}<a class="btn btn-primary mb-4" href="{% url 'tenants:outlet_create' %}">Add outlet</a>{% endif %}
+<div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th scope="col">Outlet</th><th scope="col">Warehouse</th><th scope="col">Reports</th></tr></thead>
+    <tbody>{% for outlet in page_obj %}
+      <tr><th scope="row">{% if can_manage %}<a class="link" href="{% url 'tenants:outlet_edit' outlet.pk %}">{{ outlet.name }}</a>{% else %}{{ outlet.name }}{% endif %}</th><td>{{ outlet.warehouse }}{% if not outlet.warehouse.active %} · Archived{% endif %}</td><td><a class="link" href="{% url 'tenants:outlet_report' outlet.pk %}">View report<span class="sr-only"> for {{ outlet.name }}</span></a></td></tr>
+    {% empty %}<tr><td colspan="3">No outlets to display.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% include "reports/pagination.html" with page=page_obj parameter="page" %}
+{% endblock %}

@@ -42,7 +42,7 @@ def dashboard(request):
         item__active=True,
         item__kind="product",
     )
-    stock_snapshot = stock_positions.aggregate(
+    stock_metrics = dict(
         stocked_products=Count("item_id", distinct=True, filter=Q(quantity__gt=0)),
         low_positions=Count(
             "pk",
@@ -54,23 +54,30 @@ def dashboard(request):
         ),
         out_positions=Count("pk", filter=Q(quantity=0)),
     )
+    if not request.has_pro_access:
+        stock_metrics.pop("low_positions")
+    stock_snapshot = stock_positions.aggregate(**stock_metrics)
     today = timezone.now().astimezone(timezone.get_current_timezone()).date()
     period_start = today.replace(day=1)
-    profit_report = profitability_report(
-        request.tenant, {"start": period_start, "end": today}
-    )
-    expense_total = OperatingExpense.objects.filter(
-        tenant=request.tenant, date__gte=period_start, date__lte=today
-    ).aggregate(total=Coalesce(Sum("amount"), REPORT_ZERO, output_field=REPORT_MONEY))[
-        "total"
-    ]
-    profit_summary = profit_report["summary"]
-    profit_complete = profit_summary["incomplete_lines"] == 0
-    net_profit = (
-        (profit_summary["covered_margin"] or 0) - expense_total
-        if profit_complete
-        else None
-    )
+    profit_summary = {"incomplete_lines": 0}
+    profit_complete = False
+    net_profit = None
+    if request.has_pro_access:
+        profit_report = profitability_report(
+            request.tenant, {"start": period_start, "end": today}
+        )
+        expense_total = OperatingExpense.objects.filter(
+            tenant=request.tenant, date__gte=period_start, date__lte=today
+        ).aggregate(
+            total=Coalesce(Sum("amount"), REPORT_ZERO, output_field=REPORT_MONEY)
+        )["total"]
+        profit_summary = profit_report["summary"]
+        profit_complete = profit_summary["incomplete_lines"] == 0
+        net_profit = (
+            (profit_summary["covered_margin"] or 0) - expense_total
+            if profit_complete
+            else None
+        )
 
     chart_start = today - timedelta(days=6)
     daily_sales_rows = (

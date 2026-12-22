@@ -1,0 +1,23 @@
+{% load tz %}
+{% if trial_state == "trial" %}
+  <p class="font-semibold">Pro trial active</p>
+  <p>Free until <time datetime="{{ trial.ends_at|date:'c' }}">{{ trial.ends_at|timezone:request.tenant.timezone|date:"j M Y, H:i T" }}</time>. Your workspace returns to Basic automatically. You won’t be charged.</p>
+{% elif trial_state == "expired" %}
+  <p>Your Pro trial ended on {{ trial.ends_at|timezone:request.tenant.timezone|date:"j M Y, H:i T" }}. You’re on free Basic. No bill was created.</p>
+{% elif trial_state == "declined" %}
+  <p>You chose to keep Basic. Your trial has ended and there’s nothing to pay.</p>
+{% elif trial_state == "confirmed" %}
+  <p>Simulated Pro access until {{ period_end|timezone:request.tenant.timezone|date:"j M Y, H:i T" }}. No payment will be collected.</p>
+{% elif trial_state == "awaiting_bill" %}
+  <p>Your simulated usage period has ended. Pro stays active while your bill is prepared.</p>
+{% elif trial_state == "grace" %}
+  <p>Your simulated bill is due. Pro stays active until {{ postpaid_bill.grace_end|timezone:request.tenant.timezone|date:"j M Y, H:i T" }}.</p>
+{% elif trial_state == "overdue" %}
+  <p>The grace period has ended. Your workspace is on Basic, and your existing records remain available.</p>
+{% elif trial_state == "recovered" %}
+  <p>Simulated payment verified. Pro access is restored until {{ postpaid_bill.recovered_until|timezone:request.tenant.timezone|date:"j M Y, H:i T" }}.</p>
+{% elif trial_state == "settled" or trial_state == "ended" %}
+  <p>Your simulated period has ended. Your workspace is on free Basic.</p>
+{% elif trial_state == "eligible" %}
+  <p>Free forever. No payment details required.</p>
+{% endif %}

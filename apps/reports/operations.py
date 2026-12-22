@@ -17,6 +17,7 @@ from django.db.models import (
 )
 from django.db.models.functions import Coalesce, TruncDate
 
+from apps.billing.access import require_pro
 from apps.inventory.models import GoodsReceiptLine, StockBalance, StockMovement
 from apps.purchasing.models import PurchaseOrder, PurchaseOrderLine
 from apps.reports.financial import in_period
@@ -27,6 +28,7 @@ MONEY = DecimalField(max_digits=18, decimal_places=2)
 
 
 def operations_report(tenant, filters):
+    require_pro(tenant)
     orders = in_period(
         PurchaseOrder.objects.filter(tenant=tenant), "order_date", filters
     )

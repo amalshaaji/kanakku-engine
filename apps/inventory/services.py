@@ -11,6 +11,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from apps.audit.services import record_event
+from apps.billing.access import has_pro_access, require_pro
 from apps.catalog.models import CatalogItem
 from apps.inventory.batches import record_batch_movements
 from apps.inventory.models import (
@@ -72,8 +73,18 @@ def finish(tenant, operation, key, fingerprint, obj):
     return obj
 
 
-def warehouse(tenant, warehouse_id, active=True):
+def posting_warehouses(tenant):
+    """Keep all history visible, but use only the oldest active location on Basic."""
+    active = Warehouse.objects.filter(tenant=tenant, active=True)
+    if has_pro_access(tenant):
+        return active
+    return active.filter(pk__in=active.order_by("created_at", "pk").values("pk")[:1])
+
+
+def warehouse(tenant, warehouse_id, active=True, *, reversal=False):
     query = Warehouse.objects.select_for_update().filter(tenant=tenant)
+    if active and not reversal:
+        query = query.filter(pk__in=posting_warehouses(tenant).values("pk"))
     if active:
         query = query.filter(active=True)
     return get_object_or_404(query, pk=warehouse_id)
@@ -231,6 +242,11 @@ def save_warehouse(
     )
     if replay:
         return get_object_or_404(Warehouse, tenant=tenant, pk=replay)
+    if (
+        not warehouse_id
+        and Warehouse.objects.filter(tenant=tenant, active=True).exists()
+    ):
+        require_pro(tenant)
     code = text(values.get("code", ""), "warehouse code", 32, True).upper()
     if not re.fullmatch(r"[A-Z0-9_-]{1,32}", code):
         raise ValidationError(
@@ -256,6 +272,13 @@ def save_warehouse(
             )
         obj.revision += 1
     active = values.get("active", True)
+    if (
+        warehouse_id
+        and active
+        and not obj.active
+        and Warehouse.objects.filter(tenant=tenant, active=True).exists()
+    ):
+        require_pro(tenant)
     if type(active) is not bool:
         raise ValidationError("Invalid warehouse status.")
     if (
@@ -481,6 +504,7 @@ def transfer_stock(
     correlation_id="",
 ):
     tenant = permission(tenant, actor)
+    require_pro(tenant)
     key, fingerprint, replay = command_replay(
         tenant=tenant,
         operation="stock.transfer",
@@ -553,6 +577,7 @@ def set_reorder_point(
     *, tenant, actor, warehouse_id, item_id, reorder_point, key, correlation_id=""
 ):
     tenant = permission(tenant, actor)
+    require_pro(tenant)
     key, fingerprint, replay = command_replay(
         tenant=tenant,
         operation="stock.reorder",

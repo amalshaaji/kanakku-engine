@@ -3,6 +3,7 @@ from urllib.parse import urlencode
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Sum
 from django.db.models.functions import Coalesce
@@ -10,9 +11,10 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods
 
 from apps.audit.models import AuditEvent
+from apps.billing.access import pro_required
 from apps.reports.expense_forms import OperatingExpenseForm
 from apps.reports.forms import ReportPeriodForm
 from apps.reports.models import OperatingExpense
@@ -24,14 +26,24 @@ from apps.tenants.permissions import membership_has_permission
 
 
 @login_required
+@require_GET
+@tenant_permission_required("reports.view")
+def expense_history(request):
+    expenses = OperatingExpense.objects.filter(tenant=request.tenant)
+    page = Paginator(expenses, 50).get_page(request.GET.get("page"))
+    return render(request, "reports/expense_history.html", {"page_obj": page})
+
+
+@login_required
 @require_http_methods(["GET", "POST"])
 @tenant_permission_required("reports.view")
 @transaction.atomic
+@pro_required
 def net_profit_report(request):
     tenant = require_financial_permission(
         tenant=request.tenant, actor=request.user, permission="reports.view"
     )
-    period_form = ReportPeriodForm(request.GET or None)
+    period_form = ReportPeriodForm(request.GET)
     period_valid = period_form.is_valid()
     period = period_form.cleaned_data if period_valid else {}
     can_manage_expenses = membership_has_permission(

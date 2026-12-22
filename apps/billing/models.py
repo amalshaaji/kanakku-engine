@@ -1,4 +1,6 @@
 import uuid
+from datetime import timedelta
+from decimal import Decimal
 
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
@@ -207,5 +209,109 @@ class BillingMaintenance(models.Model):
             models.CheckConstraint(
                 condition=Q(mode__in=["test", "live"]),
                 name="billing_maintenance_mode_valid",
+            ),
+        ]
+
+
+class ProTrial(models.Model):
+    """One non-renewable trial and at most one owner decision per workspace."""
+
+    class Decision(models.TextChoices):
+        CONFIRM = "confirm", "Continue with Pro"
+        DECLINE = "decline", "Keep Basic"
+
+    tenant = models.OneToOneField(
+        "tenants.Tenant", primary_key=True, on_delete=models.PROTECT
+    )
+    started_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    started_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    decision = models.CharField(max_length=7, choices=Decision.choices, blank=True)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True
+    )
+    decided_at = models.DateTimeField(null=True)
+    offer_code = models.SlugField()
+    amount_paise = models.PositiveIntegerField()
+    period_days = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    ends_at__gt=models.F("started_at"),
+                    amount_paise__gt=0,
+                    period_days__gt=0,
+                ),
+                name="billing_trial_valid_terms",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    decision="", decided_at__isnull=True, decided_by__isnull=True
+                )
+                | Q(
+                    decision__in=["confirm", "decline"],
+                    decided_at__isnull=False,
+                    decided_at__gte=models.F("ends_at"),
+                    decided_by__isnull=False,
+                ),
+                name="billing_trial_decision_complete",
+            ),
+        ]
+
+
+class PostpaidBill(models.Model):
+    """Bill for the first completed postpaid period authorized by a trial."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    trial = models.OneToOneField(
+        ProTrial, on_delete=models.PROTECT, related_name="postpaid_bill"
+    )
+    period_start = models.DateTimeField()
+    period_end = models.DateTimeField()
+    issued_at = models.DateTimeField()
+    due_at = models.DateTimeField()
+    amount_paise = models.PositiveIntegerField()
+
+    paid_at = models.DateTimeField(null=True, blank=True)
+    reminder_at = models.DateTimeField(null=True, blank=True)
+    order_requested_at = models.DateTimeField(null=True, blank=True)
+    razorpay_order_id = models.CharField(max_length=80, null=True, unique=True)
+    razorpay_payment_id = models.CharField(max_length=80, null=True, unique=True)
+
+    @property
+    def grace_end(self):
+        return self.due_at + timedelta(days=7)
+
+    @property
+    def recovered_until(self):
+        return self.paid_at + timedelta(days=self.trial.period_days)
+
+    def access_state(self, now):
+        if self.paid_at is not None and self.paid_at <= now:
+            return "recovered" if now < self.recovered_until else "settled"
+        return "grace" if now < self.grace_end else "overdue"
+
+    @property
+    def amount(self):
+        return Decimal(self.amount_paise) / 100
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(paid_at__isnull=True)
+                | Q(paid_at__gte=models.F("issued_at")),
+                name="billing_postpaid_paid_after_issue",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    amount_paise__gt=0,
+                    period_end__gt=models.F("period_start"),
+                    issued_at__gte=models.F("period_end"),
+                    due_at__gte=models.F("issued_at"),
+                ),
+                name="billing_postpaid_bill_valid_terms",
             ),
         ]

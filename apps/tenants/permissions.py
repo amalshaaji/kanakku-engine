@@ -8,6 +8,10 @@ def membership_has_permission(membership, permission):
     if not membership or not membership.is_active:
         return False
 
+    if permission == "outlets.manage":
+        return membership.role == "owner"
+    if permission == "outlets.view":
+        return membership.role in {"owner", "manager", "staff"}
     if permission == "team.manage":
         return membership.role in TEAM_MANAGE_ROLES
     if permission == "customers.view":

@@ -9,6 +9,7 @@ from django.db.models import F, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from apps.billing.access import pro_required, require_pro
 from apps.customers.permissions import tenant_permission_required
 from apps.inventory.forms import (
     AdjustmentForm,
@@ -81,9 +82,10 @@ def stock_list(request):
         reorder_point__gt=0,
         quantity__lte=F("reorder_point"),
     )
-    low_count = stocks.filter(low).count()
+    low_count = stocks.filter(low).count() if request.has_pro_access else None
     stocks, wh, search = filtered(request, stocks)
     if request.GET.get("low") == "1":
+        require_pro(request.tenant)
         stocks = stocks.filter(low)
     return render(
         request,
@@ -98,7 +100,8 @@ def stock_list(request):
             search=search,
             low_only=request.GET.get("low") == "1",
             low_count=low_count,
-            can_reorder=membership_has_permission(
+            can_reorder=request.has_pro_access
+            and membership_has_permission(
                 request.tenant_membership, "purchase_orders.manage"
             ),
         ),
@@ -114,6 +117,10 @@ def warehouse_list(request):
         "inventory/warehouse_list.html",
         common(
             request,
+            can_add_warehouse=request.has_pro_access
+            or not Warehouse.objects.filter(
+                tenant=request.tenant, active=True
+            ).exists(),
             page_obj=Paginator(
                 Warehouse.objects.filter(tenant=request.tenant), 25
             ).get_page(request.GET.get("page")),
@@ -125,6 +132,11 @@ def warehouse_list(request):
 @require_http_methods(["GET", "POST"])
 @tenant_permission_required("inventory.manage")
 def warehouse_edit(request, warehouse_id=None):
+    if (
+        not warehouse_id
+        and Warehouse.objects.filter(tenant=request.tenant, active=True).exists()
+    ):
+        require_pro(request.tenant)
     obj = (
         get_object_or_404(Warehouse, tenant=request.tenant, pk=warehouse_id)
         if warehouse_id
@@ -346,6 +358,7 @@ def receipt_reverse(request, receipt_id):
 @login_required
 @require_http_methods(["GET", "POST"])
 @tenant_permission_required("inventory.manage")
+@pro_required
 def transfer(request):
     form = TransferForm(
         request.POST if request.method == "POST" else None, tenant=request.tenant
@@ -403,6 +416,7 @@ def transfer_detail(request, transfer_id):
 @login_required
 @require_http_methods(["GET", "POST"])
 @tenant_permission_required("inventory.manage")
+@pro_required
 def reorder(request):
     form = ReorderForm(
         request.POST if request.method == "POST" else None, tenant=request.tenant

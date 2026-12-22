@@ -32,3 +32,5 @@ MIDDLEWARE = [
     for item in base_settings.MIDDLEWARE
     if item != "whitenoise.middleware.WhiteNoiseMiddleware"
 ]
+
+PLAN_ACCESS_ENFORCED = False

@@ -13,7 +13,7 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: DJANGO_SETTINGS_MODULE
-        value: config.settings.render
+        value: config.settings.razorpay_staging
       - key: APP_ENV
         value: staging
       - key: TRUST_X_FORWARDED_PROTO
@@ -39,4 +39,18 @@ services:
       - key: EMAIL_HOST_PASSWORD
         sync: false
       - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: PLAN_ACCESS_ENFORCED
+        value: "true"
+      - key: RAZORPAY_MODE
+        value: test
+      - key: RAZORPAY_STANDARD_ENABLED
+        value: "true"
+      - key: RAZORPAY_WEBHOOKS_ENABLED
+        value: "true"
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRETS
         sync: false

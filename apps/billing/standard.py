@@ -17,6 +17,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.audit.services import record_event
+from apps.billing.catalogue import RESERVED_CODES
 from apps.billing.models import CheckoutOrder, PlanSelection
 from apps.billing.services import require_billing_access
 
@@ -186,7 +187,9 @@ def checkout_page(request):
     )
     if not selection or selection.plan.mode != settings.RAZORPAY_MODE:
         return error("Choose a plan in the current billing environment first.")
-    if not (selection.plan.visible or selection.plan.published):
+    if selection.plan.code in RESERVED_CODES or not (
+        selection.plan.visible or selection.plan.published
+    ):
         return error("This plan is unavailable.")
     if selection.plan.mode == "live" and not selection.plan.published:
         return error("Payments for this Live plan are not enabled yet.")
@@ -220,8 +223,10 @@ def create_order(request):
                 tenant=request.tenant
             )
             plan = selection.plan
-            if plan.mode != settings.RAZORPAY_MODE or not (
-                plan.visible or plan.published
+            if (
+                plan.code in RESERVED_CODES
+                or plan.mode != settings.RAZORPAY_MODE
+                or not (plan.visible or plan.published)
             ):
                 raise ValueError
             if plan.mode == "live" and not plan.published:

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Review Pro | KanakkuPro{% endblock %}
+{% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Review Pro" %}{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with eyebrow=request.tenant.name heading="Pro" description="Review access and billing terms for this workspace." %}
+<section class="card max-w-2xl border border-base-300 bg-base-100" aria-label="Pro terms">
+  <div class="card-body gap-4">
+    {% include "billing/plan_brand.html" %}
+    <p class="text-3xl font-semibold">₹{{ plan.price|floatformat:0 }} <span class="text-sm font-normal">per {{ plan.period_days }} days</span></p>
+    <p>Paid use starts when you explicitly confirm after the trial. The first bill is issued after {{ plan.period_days }} days from confirmation and is due when issued. The trial is free.</p>
+    {% if trial_state == "eligible" %}
+      <p>Try Pro free for {{ trial_days }} days, once per workspace. No payment details required. When the trial ends, you return to Basic automatically.</p>
+      <p>Paid enrollment is currently unavailable. Starting a trial creates no bill.</p>
+      <form method="post" action="{% url 'billing:trial_action' %}">
+        {% csrf_token %}
+        <input type="hidden" name="tenant" value="{{ request.tenant.pk }}">
+        <input type="hidden" name="offer" value="{{ plan.code }}">
+        <button type="submit" name="action" value="start" class="btn btn-primary">Start {{ trial_days }}-day free trial</button>
+      </form>
+    {% else %}
+      {% include "billing/trial_status.html" %}
+    {% endif %}
+    {% if trial_state == "expired" %}
+      {% if simulation %}
+        <form method="post" action="{% url 'billing:trial_action' %}" class="space-y-4 border-t border-base-300 pt-4">
+          {% csrf_token %}
+          <input type="hidden" name="tenant" value="{{ request.tenant.pk }}">
+          <input type="hidden" name="offer" value="{{ plan.code }}">
+          <p class="font-semibold">Test only. No payment will be collected.</p>
+          <label class="flex items-start gap-3">
+            <input class="checkbox" type="checkbox" name="consent" value="yes" required>
+            <span>I confirm Pro at ₹{{ plan.price|floatformat:0 }} per {{ plan.period_days }} days for {{ request.tenant.name }}, billed after use. The simulated period starts now.</span>
+          </label>
+          <button type="submit" name="action" value="confirm" class="btn btn-primary">Confirm simulated Pro</button>
+        </form>
+      {% else %}
+        <p>Paid Pro enrollment is currently unavailable.</p>
+      {% endif %}
+      <form method="post" action="{% url 'billing:trial_action' %}">
+        {% csrf_token %}
+        <input type="hidden" name="tenant" value="{{ request.tenant.pk }}">
+        <input type="hidden" name="offer" value="{{ plan.code }}">
+        <button type="submit" name="action" value="decline" class="btn btn-outline">Keep free Basic</button>
+      </form>
+    {% endif %}
+    <div class="flex flex-wrap gap-3">
+      <a class="btn btn-outline" href="{% url 'billing:choose' %}">Compare plans</a>
+      <a class="btn btn-ghost" href="{% url 'dashboard:index' %}">Continue to workspace</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

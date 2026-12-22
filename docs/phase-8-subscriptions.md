@@ -1,6 +1,246 @@
-# Phase 8: monthly subscriptions with Razorpay
+# Phase 8 billing
 
-Current direction (2026-12-06): the owner stopped the pending Test-mode provider
+## Confirmed plan terms — December 11, 2026
+
+**Basic is free forever. Pro is ₹299 per business per 30 days, billed after use.**
+These terms supersede the older pricing and recurring-cycle descriptions below.
+Phases 8.1–8.8 are complete locally. Postpaid billing and recovery use simulation. Production still uses the previous release.
+Paid launch remains pending and billing defaults off.
+
+| Stage | Access and billing |
+| --- | --- |
+| Registration | Start on Basic with essential features and no charge. |
+| Optional Pro trial | Start 14 days of full Pro access when the business opts in. No upfront payment. |
+| Trial ends | Require explicit confirmation to continue on paid Pro. If declined or unanswered, return to Basic automatically with no bill. |
+| Paid Pro | Start the 30-day service period on confirmation. Issue a ₹299 bill after the period ends, payable through Razorpay. |
+| Payment overdue | Keep Pro access during a seven-day grace period. Then restrict Pro features, preserve data and retain free Basic access. |
+| Payment received | Restore Pro access after payment verification. |
+
+For a trial beginning on day 1 with immediate confirmation on day 15, days
+15–44 are paid use. The first bill is due on day 45. Grace covers days 45–51,
+and Pro restrictions begin on day 52 if the bill remains unpaid.
+
+## Phase 8 implementation roadmap
+
+Phases 8.1–8.8 are complete locally. Phase 8.9 remains pending. Keep live billing off during the
+Phase 7 pilot. The earlier 12-cycle commitment does not apply to this offer.
+
+### 8.1 — Basic and Pro catalogue
+
+- [x] Make Basic the free registration default. Display Pro at ₹299 per business
+  per 30 days, payable after use. Preserve old plan IDs and financial history.
+- **Complete when** a new business can use Basic without checkout, the plan
+  selector shows only the current offer and historical bills stay unchanged.
+
+The [workspace catalogue](../apps/billing/catalogue.py) defines Basic and Pro
+separately from historical provider contracts. A workspace with no subscription
+uses Basic automatically. Registration records the initial plan in the tenant
+creation audit event. No checkout or selection record is required. Existing
+subscriptions retain their own terms and verification requirements.
+
+The plan comparison and Pro review page show the revised terms. Old
+Basic and Pro codes cannot start a new checkout. The live readiness command
+reports `postpaid_billing_not_enabled` even if old contracts were published.
+No data migration, trial enrollment or billing activation occurs in this phase.
+
+### 8.2 — Trial and consent
+
+- [x] Start a 14-day Pro trial on opt-in. Record who confirmed paid use and
+  when. Return declined or unanswered trials to Basic without a bill.
+- **Complete when** expiry tests cover confirmation, refusal and no response,
+  and repeated submissions cannot restart a trial or create duplicate periods.
+
+**Local implementation and verification — December 11, 2026**
+
+Migration `billing.0012_pro_trial` adds one trial record per workspace. Apply
+it before running the revised application. Existing businesses are never
+enrolled by the migration. A current owner starts the trial from **Settings →
+Subscription → Review Pro**. The server records the owner, offer version,
+price, period, start and end. Opening a page cannot enroll a business.
+
+Access ends exactly 14 days after opt-in. The application checks the timestamp
+when resolving the plan, so a delayed worker cannot extend the trial. Without
+a decision, Basic resumes automatically. The owner may explicitly keep Basic.
+The trial cannot restart. Existing provider contracts take precedence.
+
+Only development and test deployments in provider test mode can rehearse paid
+continuation. After expiry the owner must check the initially empty consent box
+and confirm the displayed ₹299 per 30 days. The simulated period begins at
+confirmation and ends after 30 days. A late decision never backdates use.
+The audit event distinguishes simulated consent from live authorization.
+Production rejects confirmation and cannot inherit simulated access. There
+is no invoice, checkout, provider call or automatic renewal in this flow.
+Phase 8.4 adds the simulated bill for that first period.
+
+Local verification passed 570 backend tests and 204 subtests, including
+concurrent submissions, both restore drills and the exact expiry boundary.
+One optional backup SDK check was skipped. Eight browser cases passed across
+desktop and mobile for plan review, enrollment, consent and refusal.
+
+### 8.3 — Feature access
+
+- [x] Enforce plan features within each workspace alongside existing role permissions.
+- [x] Check direct requests, report exports, stock operations and access after expiry.
+
+Basic supports three internal users including the owner. New invitations are limited
+to Admin. Pro supports ten users including the owner and all existing roles.
+Invitation creation and acceptance recheck capacity. Downgrade preserves existing
+memberships, records, standard exports and read-only operating expense history.
+
+Basic includes suppliers, purchase orders, receipts, stock counts, dispatches
+and standard reports. New stock entries use the oldest active warehouse, with
+the primary key breaking ties. Existing locations and movements remain visible.
+Corrections can reverse earlier receipts and dispatches in other locations.
+Pro adds multiple locations, transfers, reorder thresholds and alerts, quick
+reorder, custom dashboards, gross and net profit, stock aging, operations
+reports and advanced report exports.
+
+Development enforces these rules. Production defaults to unrestricted pilot
+access while both `PLAN_ACCESS_ENFORCED` and `SUBSCRIPTIONS_ENFORCED` are false.
+Enable the former independently to apply the plan rules without activating
+payments. Active trials unlock Pro until the expiry instant. Historical Pro
+contracts require current verification. Simulated consent remains isolated
+from production.
+
+Local verification passed 577 backend tests and 229 subtests. One optional
+backup SDK check was skipped. Eight desktop and mobile browser cases passed
+with `REVIEW_PLAN_LIMITS=1` on both the billing review server and Playwright.
+
+### 8.4 — Postpaid billing cycles
+
+- [x] Generate a single simulated ₹299 bill upon completion of the 30-day
+  period following explicit owner consent.
+- [x] Enforce one bill per trial authorization in the database. Records and their
+  audit entries are saved in the same transaction.
+
+The first period starts at consent and ends exactly 30 days later. With trial
+start on day 1 and consent at expiry on day 15, the bill is eligible on day 45.
+Late consent starts a fresh 30-day period. A late job preserves the original
+usage dates and sets the due timestamp to actual issuance. Basic, unconfirmed
+trials and declined trials generate no bills.
+
+Apply migration `billing.0013_postpaidbill` in the development or test environment,
+then run `python manage.py issue_postpaid_bills` to process eligible periods.
+The command takes up to 50 periods per run by default and supports `--limit`
+from 1 to 100. It requires the same simulation settings as trial consent.
+Owners and admins can review the simulated bill on the workspace subscription page.
+
+The simulation covers one full period per authorization. There is no partial
+period or automatic renewal. Cancellation of a recurring contract, new usage
+during grace, and actual collection require the subsequent billing phases.
+
+### 8.5 — Grace, downgrade and recovery
+
+- [x] Keep Pro active until exactly seven days after the bill is due.
+- [x] Post one in-app reminder once the bill is three days past due.
+- [x] Fall back to Basic after grace and restore Pro after verified simulated settlement.
+
+Apply the latest billing migration in the development or test environment. Run
+`python manage.py issue_postpaid_bills` periodically in the simulation environment
+to issue bills and post reminders. Access changes at the exact deadline even
+between command runs. A bill issued on day 45 preserves Pro through day 51.
+At the start of day 52, measured from the original due time, an unpaid workspace
+falls back to Basic and keeps its records and standard exports.
+
+An operator can rehearse settlement using
+`python manage.py verify_simulated_settlement BILL_UUID 29900`. The command
+requires the bill ID and exact amount in paise. It records one settlement and
+restores 30 days of simulated Pro access from the verification timestamp.
+Replays preserve the original timestamp. Recovery does not generate a second
+bill. Reminders appear on the subscription page of the corresponding workspace.
+
+### 8.6 — Business subscription dashboard
+
+- [x] Show the current plan, access deadlines, billing history and outstanding
+  balance in the workspace subscription dashboard.
+- [x] Explain when paid use starts and show owner actions for eligible, active
+  or expired trials.
+
+The simulated bill shows its original amount, usage dates, issue date, due date
+and verification timestamp when settled. Due, overdue and paid states appear
+alongside the balance. Owners and admins can review the dashboard, and only
+owners can start or decide on a trial.
+
+### 8.7 — Platform administration
+
+- [x] Count workspace billing states and reconcile billed amounts, verified
+  receipts and outstanding balances in both platform dashboards.
+- [x] Provide verified platform superusers with a searchable, read-only list
+  of simulated bills. Administrative access uses the existing audit log.
+
+Workspace states follow the simulated access rules and keep provider
+subscriptions in a separate count. Amounts are INR and cover simulated bills.
+Outstanding equals amounts billed less verified settlements. The bill list
+shows issue, due and payment dates. Bill details include the original usage period. Existing provider plan actions retain
+their audit events.
+
+### 8.8 — Lifecycle and release verification
+
+Local release verification on December 13, 2026 used isolated PostgreSQL,
+synthetic workspaces and mocked provider calls.
+
+- [x] Exercise consent, late bill issuance, concurrent job retries, reminders,
+  access restriction at the grace cutoff, settlement and settlement replay.
+- [x] Reconcile workspace bills with platform billed amounts, receipts and
+  outstanding totals on desktop and mobile, and after settlement in the
+  time-controlled lifecycle test.
+- [x] Verify confirmed and uncertain cancellation for legacy provider contracts
+  and retry paths for the existing checkout flow.
+- [x] Run Django system and production-settings checks, migration drift checks,
+  asset compilation, and local WSGI liveness and CSS smoke checks.
+
+The backend suite passed 585 tests and 231 subtests, including both restore
+drills. One optional backup SDK test was skipped. The browser suite passed
+53 checks with three viewport-specific skips. The loopback benchmark included
+PDF rendering and confirmed unchanged financial totals. Production deployment,
+hosted CI, container verification and live payment activation remain outside
+this local result.
+
+### 8.9 — Paid launch review
+
+**December 13 review outcome — hold paid launch.** The local evidence
+supports continued simulation. A business-owner launch decision is pending.
+
+| Launch gate | Evidence and remaining work |
+| --- | --- |
+| Phase 6 operational closure | The isolated database recovery drill and external alerts passed. Operator review, account-flow checks and remaining service recovery gates are open. See [Phase 6 verification](phase-6-verification.md). |
+| Phase 7 pilot outcomes | No businesses have been admitted. Confirm the pilot environment, operator and backup, support coverage and consent process, then review the participating businesses' outcomes. See the [pilot execution kit](phase-7-pilot-execution.md). |
+| Release evidence | Phase 8.8 passed locally. Hosted CI, container verification and a release-candidate rehearsal remain pending. |
+| ₹299 postpaid collection | The current offer has a local Test Mode checkout with mocked provider verification. A Test Mode dashboard transaction and webhook rehearsal remain open. The historical live Razorpay catalogue covers older terms. See [Razorpay setup history](razorpay-live.md). |
+| Support and rollback | Assign the operator and backup, confirm the billing escalation path, and rehearse disabling enrollment and new collection while preserving access to existing bills and payment reconciliation. Record the outcome before requesting activation approval. |
+
+Record the authorized owner's launch decision after the gates close. Verify
+any separately approved activation against the release candidate.
+
+### Razorpay Test Mode checkout for postpaid bills
+
+The Render staging Blueprint uses `config.settings.razorpay_staging`.
+Provision a dedicated PostgreSQL database named `kanakku_razorpay_test` and
+configure its direct TLS connection privately before syncing the Blueprint
+from the release branch. Use staging SMTP credentials and a fresh signing
+key. After the health check passes, use the assigned Render hostname for
+the webhook URL.
+
+Apply the latest billing migration to the isolated test environment. Set
+`RAZORPAY_MODE=test`, `RAZORPAY_STANDARD_ENABLED=true` and load the Test Mode
+`RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` privately. The checkout works in
+development or test settings. For provider notifications, configure the
+`payment.captured` event on the test server's
+`/billing/webhooks/razorpay/postpaid/` endpoint. Set
+`RAZORPAY_WEBHOOKS_ENABLED=true` and store the signing secret in
+`RAZORPAY_WEBHOOK_SECRETS`.
+
+Issue a simulated bill with `python manage.py issue_postpaid_bills`, then open
+**Settings → Subscription** as the owner. Use **Pay ₹299 in Test Mode** to
+open checkout. Confirm that the bill is paid after capture and that access
+returns exactly once. Retry a failed or dismissed checkout against the
+same bill. If order creation was interrupted before Kanakku saved the order
+ID, review the original order in Razorpay using the bill UUID without hyphens
+as the receipt reference before accepting another payment.
+
+## Earlier implementation and verification history
+
+On December 6, 2026, the owner stopped the pending Test-mode provider
 setup and requested Live integration. See [Live billing setup](razorpay-live.md)
 for the separate Live catalogue, configuration and technical readiness command.
 The Test-mode verification below remains historical evidence and unfinished
@@ -8,7 +248,7 @@ provider cases remain unverified.
 
 Status: monthly subscription implementation deployed with billing default off;
 paid launch is not approved. Phase 6 external
-checks and the consenting Phase 7 cohort remain open. The approved offers are
+checks and the consenting Phase 7 cohort remain open. The earlier offers were
 Basic at ₹299/month and Pro at ₹499/month, each for 12 monthly billing cycles.
 Their Test-mode catalogue drafts are visible but have no provider references and
 cannot start checkout. Invoice limits remain unlimited for both. Basic has up to 3 internal users and
@@ -220,7 +460,7 @@ required for checkout. See [release evidence](evidence/monthly-plan-release-2026
 
 ## Basic and Pro catalogue — 2026-12-03
 
-The catalogue now has two approved monthly prices: **Basic ₹299** and **Pro ₹499**.
+The catalogue previously used two monthly prices: **Basic ₹299** and **Pro ₹499**.
 Both retain the earlier 12-cycle duration. The Basic display name replaces Monthly
 without changing its ID, provider binding or subscription history. Its internal
 code remains `monthly-299-inr-v1-test`; Pro uses `pro-499-inr-v1-test`.
@@ -242,24 +482,24 @@ reflow checks passed on desktop/mobile (three passed, one viewport-specific skip
 Both plans preserve existing invoice limits, financial-record access, standard
 exports and security audit logging. The approved difference is:
 
-| Area | Basic ₹299/month | Pro ₹499/month | Delivery state |
+| Area | Free Basic | Pro ₹299 per 30 days | Delivery state |
 | --- | --- | --- | --- |
-| Internal users | Up to 3, including the owner | Up to 10, including the owner | Backend enforcement implemented; disabled with billing enforcement |
+| Internal users | Up to 3, including the owner | Up to 10, including the owner | Enforced when either plan or subscription enforcement is enabled |
 | Roles | Owner/Admin | Existing Owner/Admin/Manager/Staff/Viewer permissions | Implemented for new invitations and plan eligibility; departmental roles planned |
 | Finance/invoicing | Existing core workflow | Existing core workflow | Available |
-| Inventory, sales orders, purchasing | Core modules planned | All Basic modules when delivered | Planned |
-| Procurement/warehouses | — | Approvals, multiple locations, transfers, reorder alerts | Planned |
+| Inventory, sales orders, purchasing | Core workflows with one warehouse | Core workflows with multiple warehouses | Available |
+| Procurement/warehouses | — | Multiple locations, transfers, reorder alerts | Available. Approvals planned |
 | Manufacturing/job costing | — | Optional if market-relevant | Planned; optional |
 | Approval workflows | Manual outside the app | Purchase, discount, expense and document approvals | Planned |
 | Automation | Existing account/team notifications | Recurring documents, reminders and status workflows | Advanced automation planned |
-| Reporting | Standard financial/receivables | Custom dashboards, profitability, stock aging and operations | Standard reports available; advanced reports planned |
+| Reporting | Standard financial/receivables | Custom dashboards, profitability, stock aging and operations | Available |
 | Integrations | Essential integrations | Accounting, e-commerce, customer payments, shipping, spreadsheets/BI | Subscription integration implemented; other integrations planned |
-| Data access | Standard export | Advanced export, audit explorer, scheduled reports | Existing exports and security audit logging retained for both; advanced tools planned |
+| Data access | Standard export | Advanced export, audit explorer, scheduled reports | Advanced report exports available on Pro. Scheduled reports planned |
 | Support | Email | Priority and onboarding assistance | Contact and response policies pending configuration |
 
 The customer comparison displays the same delivery states and does not advertise
 planned modules as available. A different price does not enable unimplemented
-features. Both plans remain unpublished until provider setup and paid-launch review.
+features. Basic is free. Paid Pro activation awaits provider setup and launch review.
 
 `0006_plan_team_entitlements` adds seat/role configuration;
 `0007_basic_pro_team_limits` sets Basic to 3 users/Owner+Admin and Pro to 10 users/

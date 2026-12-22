@@ -1,5 +1,7 @@
 # Razorpay Live billing
 
+**Pricing superseded December 11, 2026.** The [confirmed terms](phase-8-subscriptions.md#confirmed-plan-terms--december-11-2026) make Basic free and Pro ₹299 postpaid. The drafts below document the previous implementation and must not be published for this offer.
+
 The product owner requested Live integration on 2026-12-06 and stopped the pending
 Test-mode provider setup. Live payments use the existing server-owned checkout,
 signature verification, captured-payment checks, durable subscription webhooks,

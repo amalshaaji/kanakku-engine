@@ -102,7 +102,7 @@ cashier-entered count. Counts are calculated on demand.
 | 9.4 CRM and service | In progress | Customer timeline, follow-ups, quotes, draft invoice conversion and lead pipeline with quote and invoice links implemented locally. Loyalty and support remain. |
 | 9.5 Customer communications | In progress | Consent, email campaigns, email and WhatsApp quote delivery and reminders implemented locally. Live WhatsApp verification and SMS delivery remain. |
 | 9.6 Online commerce and logistics | In progress | Public storefront, cart, pending orders and warehouse fulfilment, manual courier tracking and COD reconciliation implemented locally. |
-| 9.7 Outlets and franchise operations | Planned | Outlet access and reporting |
+| 9.7 Outlets and franchise operations | In progress | Outlet setup, staff assignments and warehouse-based outlet reports implemented. Consolidated reporting, outlet profitability and franchise controls remain. |
 | 9.8 Industry modules | In progress | All seven industry workflows implemented and verified locally, including EV service intake, inspection, handover and invoicing. |
 | 9.9 Mobile and business assistant | In progress | Mobile task shortcuts, supported natural-language reports and reviewed customer follow-ups verified locally. |
 

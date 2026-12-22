@@ -10,6 +10,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
+from apps.billing.access import pro_required
 from apps.reports.forms import ProfitabilityReportForm
 from apps.reports.permissions import tenant_permission_required
 from apps.reports.profitability import prepare_line, profitability_report
@@ -22,6 +23,7 @@ from apps.tenants.permissions import membership_has_permission
 @require_GET
 @tenant_permission_required("reports.view")
 @transaction.atomic
+@pro_required
 def report_page(request):
     tenant = require_financial_permission(
         tenant=request.tenant, actor=request.user, permission="reports.view"
@@ -51,6 +53,7 @@ def report_page(request):
 @login_required
 @require_GET
 @tenant_permission_required("reports.export")
+@pro_required
 def export_report(request):
     with transaction.atomic():
         tenant = require_financial_permission(

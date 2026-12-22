@@ -40,7 +40,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   });
 });
 
-test('default owner login reaches workspace and optional plan selection remains available', async ({ page }, info) => {
+test('default owner login reaches workspace and free Basic and postpaid Pro can be reviewed', async ({ page }, info) => {
   await page.goto('/accounts/login/');
   await page.getByRole('textbox', { name: 'Work email', exact: true }).fill('owner-a@pilot.example.test');
   await page.locator('input[name="password"]').fill(password);
@@ -49,14 +49,18 @@ test('default owner login reaches workspace and optional plan selection remains 
   await page.goto('/billing/choose/');
   await expect(page.getByRole('img', { name: 'Kanakku Basic', exact: true })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Kanakku Pro', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Choose Basic', exact: true })).toBeVisible();
+  await expect(page.getByText('Free forever', { exact: true })).toBeVisible();
+  await expect(page.getByText('₹299 per 30 days')).toBeVisible();
+  await expect(page.getByText(/₹499/)).toHaveCount(0);
   await audit(page, info, 'plan-choice');
-  await page.getByRole('button', { name: 'Choose Pro', exact: true }).click();
-  await expect(page).toHaveURL(/\/billing\/review\/$/);
+  await expect(page.getByRole('link', { name: 'Choose Basic', exact: true })).toHaveAttribute('href', '/dashboard/');
+  await page.getByRole('link', { name: 'Choose Pro', exact: true }).click();
+  await expect(page).toHaveURL(/\/billing\/pro\/$/);
   await expect(page.getByRole('heading', { name: 'Pro', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Razorpay checkout unavailable', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Start 14-day free trial' })).toBeVisible();
+  await expect(page.locator('form[action*="checkout"]')).toHaveCount(0);
   await audit(page, info, 'plan-review');
-  await page.getByRole('link', { name: 'Change plan', exact: true }).click();
+  await page.getByRole('link', { name: 'Compare plans', exact: true }).click();
   await expect(page).toHaveURL(/\/billing\/choose\/$/);
 });
 

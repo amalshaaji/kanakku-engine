@@ -53,6 +53,17 @@ class LiveBillingTests(BillingFixtures, TestCase):
         self.basic = BillingPlan.objects.get(code=LIVE_PLAN_CODES[0])
         self.pro = BillingPlan.objects.get(code=LIVE_PLAN_CODES[1])
 
+    def use_separate_contract_fixture(self):
+        # Exercise the legacy provider adapter without selling a retired offer.
+        self.basic = BillingPlan.objects.create(
+            code="live-fixture",
+            name="Fixture",
+            mode="live",
+            amount_paise=29900,
+            billing_cycles=12,
+            visible=True,
+        )
+
     def publish_local_plans(self):
         for plan, provider in (
             (self.basic, "plan_LiveBasic"),
@@ -112,12 +123,13 @@ class LiveBillingTests(BillingFixtures, TestCase):
 
     def test_live_choice_does_not_offer_test_plans_or_unpublished_payments(self):
         response = self.client.get(reverse("billing:choose"))
-        self.assertEqual({plan.mode for plan in response.context["plans"]}, {"live"})
+        self.assertEqual(
+            [plan.amount_paise for plan in response.context["plans"]], [0, 29900]
+        )
         self.assertNotContains(response, "Test billing")
-        select_plan(tenant=self.tenant, actor=self.owner, plan_code=self.basic.code)
-        response = self.client.get(reverse("billing:review"))
-        self.assertFalse(response.context["can_checkout"])
-        self.assertFalse(response.context["standard_available"])
+        self.assertNotContains(response, "₹499")
+        with self.assertRaises(Http404):
+            select_plan(tenant=self.tenant, actor=self.owner, plan_code=self.basic.code)
         with patch("apps.billing.services.api") as provider:
             with self.assertRaises(Http404):
                 start_checkout(
@@ -126,6 +138,7 @@ class LiveBillingTests(BillingFixtures, TestCase):
             provider.assert_not_called()
 
     def test_unpublished_live_plan_cannot_create_a_one_time_charge(self):
+        self.use_separate_contract_fixture()
         select_plan(tenant=self.tenant, actor=self.owner, plan_code=self.basic.code)
         with patch("apps.billing.standard.client") as sdk:
             response = self.client.get(reverse("billing:standard"))
@@ -140,6 +153,7 @@ class LiveBillingTests(BillingFixtures, TestCase):
         self.assertFalse(CheckoutOrder.objects.exists())
 
     def test_published_live_one_time_order_uses_live_plan_amount_once(self):
+        self.use_separate_contract_fixture()
         self.publish_local_plans()
         select_plan(tenant=self.tenant, actor=self.owner, plan_code=self.basic.code)
         with patch("apps.billing.standard.client") as sdk:
@@ -161,6 +175,7 @@ class LiveBillingTests(BillingFixtures, TestCase):
         self.assertFalse(Subscription.objects.exists())
 
     def test_live_recurring_checkout_uses_its_own_provider_plan(self):
+        self.use_separate_contract_fixture()
         self.publish_local_plans()
         select_plan(tenant=self.tenant, actor=self.owner, plan_code=self.basic.code)
 
@@ -221,6 +236,7 @@ class LiveBillingTests(BillingFixtures, TestCase):
         self.assertEqual(BillingEvent.objects.count(), 1)
 
     def test_live_plan_provisioning_and_publication_require_operator_verification(self):
+        self.use_separate_contract_fixture()
         operator = get_user_model().objects.create_superuser(
             "live-admin@example.test", "synthetic-only-test-password"
         )
@@ -252,9 +268,11 @@ class LiveBillingTests(BillingFixtures, TestCase):
             "apps.billing.services.api", side_effect=self.provider_plan
         ) as provider:
             output = io.StringIO()
-            call_command("check_live_billing", stdout=output)
+            with self.assertRaises(CommandError):
+                call_command("check_live_billing", stdout=output)
         report = json.loads(output.getvalue())
-        self.assertTrue(report["ready"])
+        self.assertFalse(report["ready"])
+        self.assertIn("postpaid_billing_not_enabled", report["issues"])
         self.assertEqual(report["provider_verified_plans"], 2)
         self.assertEqual(provider.call_count, 2)
         self.assertEqual(list(BillingPlan.objects.values()), before)
@@ -269,7 +287,7 @@ class LiveBillingTests(BillingFixtures, TestCase):
         )
         report = live_billing_readiness()
         self.assertFalse(report["ready"])
-        self.assertIn("published_live_plans_required", report["issues"])
+        self.assertIn("postpaid_billing_not_enabled", report["issues"])
         self.assertIn("live_maintenance_not_healthy", report["issues"])
 
     def test_live_preflight_provider_failure_is_sanitized_and_returns_nonzero(self):

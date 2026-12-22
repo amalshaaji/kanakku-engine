@@ -5,6 +5,7 @@ from django.db.models import F
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
+from apps.billing.access import pro_required
 from apps.dashboard.models import DashboardPreference
 from apps.inventory.models import StockBalance
 from apps.reports.permissions import tenant_permission_required
@@ -29,6 +30,7 @@ class DashboardForm(forms.Form):
 @login_required
 @require_http_methods(["GET", "POST"])
 @tenant_permission_required("reports.view")
+@pro_required
 def custom_dashboard(request):
     preferences = DashboardPreference.objects.filter(
         tenant=request.tenant, user=request.user

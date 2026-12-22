@@ -10,6 +10,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.audit.services import record_event
+from apps.billing.catalogue import RESERVED_CODES
 from apps.billing.models import BillingPlan
 from apps.billing.provider import BillingUnavailable, api, configured
 from apps.billing.services import validate_plan
@@ -60,7 +61,11 @@ def provision_plan(*, plan_id, actor):
     require_plan_operator(actor)
     with transaction.atomic():
         plan = BillingPlan.objects.select_for_update().get(pk=plan_id)
-        if plan.mode != settings.RAZORPAY_MODE or not configured():
+        if (
+            plan.code in RESERVED_CODES
+            or plan.mode != settings.RAZORPAY_MODE
+            or not configured()
+        ):
             raise BillingUnavailable
         if plan.razorpay_plan_id:
             validate_plan(plan)
@@ -137,6 +142,8 @@ def recover_plan(*, plan_id, provider_id, actor):
 def publish_plan(*, plan_id, actor):
     require_plan_operator(actor)
     plan = BillingPlan.objects.select_for_update().get(pk=plan_id)
+    if plan.code in RESERVED_CODES:
+        raise BillingUnavailable
     if not plan.razorpay_plan_id:
         raise ValidationError("Create and verify this plan in Razorpay first.")
     validate_plan(plan)

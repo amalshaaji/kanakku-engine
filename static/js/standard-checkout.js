@@ -16,6 +16,9 @@
       headers: {'Content-Type': 'application/json', 'X-CSRFToken': form.querySelector('[name=csrfmiddlewaretoken]').value},
       body: JSON.stringify(data),
     });
+    if (!response.headers.get('Content-Type')?.includes('application/json')) {
+      throw new Error('Your session may have expired. Reload this page and sign in again.');
+    }
     const body = await response.json();
     if (!response.ok) throw new Error(body.error || 'Payment request failed.');
     return body;
@@ -27,7 +30,7 @@
       pay.disabled = true;
       retry.hidden = result.paid;
       message.textContent = result.paid
-        ? 'Payment verified and captured. This one-time payment does not activate a subscription.'
+        ? (config.paid_message || 'Payment verified and captured. This one-time payment does not activate a subscription.')
         : 'Signature verified. Payment capture is pending. Do not pay again; retry verification.';
       if (result.paid) sessionStorage.removeItem(storageKey);
     } catch (error) {

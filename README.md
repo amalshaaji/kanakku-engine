@@ -118,7 +118,7 @@ Set `DJANGO_SETTINGS_MODULE=config.settings.production` in the deployment enviro
 
 Phases 1–4 provide the foundation, email authentication, shared UI, and tenant onboarding/memberships/invitations. Phase 5 provides tenant-scoped customers and catalog, invoice drafts and transactional issuance, immutable snapshots and PDFs, linked credit/debit notes, payment posting/reversals, customer invoice history, and financial dashboard/report totals under the supported India V1 scope.
 
-Phase 6 includes append-only audit events, dated financial reports and bounded CSV exports, health probes, structured logs, secure production settings, and recoverable SMTP failure pages. The December 11 recheck passed 543 backend tests, 196 subtests and 39 browser cases, including local logical/encrypted restores; dependency audits found no known vulnerabilities. Public AWS health/security and scheduled backup-freshness checks passed. The December 6 AWS SMTP transport probe authenticated successfully, but inbox placement and invitation acceptance remain unverified. Provider-to-service recovery, authenticated AWS performance, independent alert receipt, manual accessibility and operator policy gates remain open; the AWS operator session needs renewal for host checks. See [Phase 6 verification](docs/phase-6-verification.md) and [Phase 7 pilot preparation](docs/phase-7-pilot.md). Phase 7 is pilot, Phase 8 paid SaaS, and Phase 9 expansion; Phase 6 is not complete until its external gates pass.
+Phase 6 includes append-only audit events, dated financial reports and bounded CSV exports, health probes, structured logs, secure production settings, and recoverable SMTP failure pages. The December 11 recheck passed 543 backend tests, 196 subtests and 39 browser cases, including local logical/encrypted restores; dependency audits found no known vulnerabilities. Public AWS health/security and scheduled backup-freshness checks passed. Renewed AWS access confirmed a healthy hardened container, 69 applied/no pending migrations, current admin source, deployment checks and successful SMTP transport authentication. A live delivery check and synthetic runtime alert reached Gmail Inbox / Updates. The [independent AWS monitor](docs/operations.md#independent-production-monitor) checks readiness and backup freshness every five minutes. Both alarm drills reached the operator inbox. Account email flows, invitation acceptance, independent secret and host recovery, authenticated AWS checks, manual accessibility and operator policies remain open. The runtime database role has broad creation/replication privileges and needs a least-privilege review. See [Phase 6 verification](docs/phase-6-verification.md) and [Phase 7 pilot preparation](docs/phase-7-pilot.md). Phase 7 is pilot, Phase 8 paid SaaS, and Phase 9 expansion; Phase 6 is not complete until its external gates pass.
 
 The active tenant is resolved from current membership on every request. Financial writes revalidate permissions, protect duplicate requests, and commit audit events atomically. See [ADR-001](docs/decisions/ADR-001-india-launch.md), [Financial workflow](docs/financial-workflow.md), and [Operations](docs/operations.md) for scope and deployment requirements.
 
@@ -134,24 +134,31 @@ Owners/Admins can open **Settings → Pilot guide** for business setup progress,
 
 ### Phase 8 subscription implementation
 
-**Settings → Subscription** provides the monthly Razorpay plan/status view and
-invoice usage. Basic (₹299/month) and Pro (₹499/month) are displayed as
-unpublished Test-mode drafts, each with 12 monthly cycles. Basic supports up to
-3 internal users with Owner/Admin roles; Pro supports up to 10 with existing
-role-based access. Invoice limits remain unlimited for both. The comparison page
-labels undelivered modules as planned. Billing and quota
-enforcement default off; provider creation and checkout require configuration. See [subscription setup](docs/phase-8-subscriptions.md) for
-provider configuration, plan publication, durable webhook processing, periodic
-reconciliation and the remaining paid-launch checks.
+Track the [nine Phase 8 milestones](docs/phase-8-subscriptions.md#phase-8-implementation-roadmap) from the free Basic catalogue through paid launch review.
+
+**Phases 8.1–8.3 are implemented locally.** Businesses without a subscription
+start on free Basic. An owner can start one 14-day Pro trial per workspace from
+**Settings → Subscription → Review Pro**. Apply migration `billing.0012_pro_trial`
+before using the new workflow. Existing subscriptions retain their terms.
+
+At expiry, Basic resumes automatically. The [trial and consent workflow](docs/phase-8-subscriptions.md#82--trial-and-consent)
+allows explicit confirmation of a simulated ₹299 postpaid period in development
+and test environments using provider test mode. Production enrollment into paid
+Pro remains disabled. The trial creates no charge. Postpaid invoices and the
+seven-day grace period are later milestones.
+
+Basic includes core purchasing, one warehouse for new stock entries, standard
+reports and exports. Pro adds multiple warehouses, transfers, reorder tools,
+custom dashboards and advanced reports. [Feature access](docs/phase-8-subscriptions.md#83--feature-access)
+is enforced in development. Production defaults to the existing pilot access
+until an operator enables `PLAN_ACCESS_ENFORCED=true` or subscription enforcement.
 
 ### Billing lifecycle verification
 
-Live integration preparation remains a pending workstream following the owner's
-2026-12-06 request to stop Test-mode provider setup. Separate Basic/Pro Live
-catalogue drafts, publication guards and the read-only `check_live_billing`
-command are implemented locally. See [Live billing setup](docs/razorpay-live.md).
-Actual activation requires matching Live credentials, a signed Live webhook,
-provider plan publication and observed Live maintenance.
+The read-only `check_live_billing` command reports
+`postpaid_billing_not_enabled` until the new lifecycle is implemented.
+The [previous live setup](docs/razorpay-live.md) is retained for historical
+reference.
 
 Payment work resumed locally on 2026-12-06 after the expansion release. Owner-only
 period-end cancellation, scheduled billing maintenance and one-time payment

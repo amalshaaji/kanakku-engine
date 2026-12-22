@@ -114,6 +114,7 @@ RAZORPAY_WEBHOOK_SECRETS = [
     for secret in os.environ.get("RAZORPAY_WEBHOOK_SECRETS", "").split(",")
     if secret.strip()
 ]
+PLAN_ACCESS_ENFORCED = os.environ.get("PLAN_ACCESS_ENFORCED", "false").lower() == "true"
 SUBSCRIPTIONS_ENFORCED = (
     os.environ.get("SUBSCRIPTIONS_ENFORCED", "false").lower() == "true"
 )

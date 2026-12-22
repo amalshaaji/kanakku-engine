@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ outlet.name }} reports | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading=outlet.name %}
+<a class="btn btn-ghost mb-3" href="{% url 'tenants:outlets' %}">All accessible outlets</a>
+<p class="mb-4">{{ outlet.warehouse }}{% if not outlet.warehouse.active %} · Archived{% endif %}</p>
+{% if shared_warehouse %}<p class="alert alert-info mb-4">This report shows shared warehouse totals for all outlets linked to this warehouse.</p>{% endif %}
+<section class="mb-6" aria-labelledby="stock-heading">
+  <h2 id="stock-heading" class="mb-3 text-lg font-semibold">Current stock</h2>
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th scope="col">Product</th><th scope="col">On hand</th><th scope="col">Unit</th></tr></thead>
+    <tbody>{% for balance in stock_page %}
+      <tr><th scope="row">{{ balance.item.name }}{% if balance.item.sku %} · {{ balance.item.sku }}{% endif %}</th><td>{{ balance.quantity|floatformat:"-4" }}</td><td>{{ balance.unit }}</td></tr>
+    {% empty %}<tr><td colspan="3">No stock balances for this warehouse.</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% include "reports/pagination.html" with page=stock_page parameter="stock_page" %}
+</section>
+<section aria-labelledby="dispatch-heading">
+  <h2 id="dispatch-heading" class="mb-3 text-lg font-semibold">Sales dispatches</h2>
+  <p class="mb-3 text-sm">Dates filter the original dispatch. Returns include all recorded returns against those shipments. Value uses invoice unit prices before discounts and tax.</p>
+  <form method="get" class="mb-4 flex flex-wrap items-end gap-3">
+    {{ period.as_div }}
+    <button class="btn btn-primary btn-sm" type="submit">Apply dates</button>
+  </form>
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th scope="col">Product</th><th scope="col">Shipped</th><th scope="col">Returned</th><th scope="col">Unit</th><th scope="col">Net dispatch value ({{ request.tenant.currency }})</th></tr></thead>
+    <tbody>{% for row in dispatch_page %}
+      <tr><th scope="row">{{ row.item__name }}</th><td>{{ row.shipped|floatformat:"-4" }}</td><td>{{ row.returned|floatformat:"-4" }}</td><td>{{ row.unit }}</td><td>{{ row.net_value|floatformat:"-4" }}</td></tr>
+    {% empty %}<tr><td colspan="5">No dispatches for these dates.</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% include "reports/pagination.html" with page=dispatch_page parameter="dispatch_page" %}
+</section>
+{% endblock %}

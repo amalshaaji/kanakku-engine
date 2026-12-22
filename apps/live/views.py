@@ -11,13 +11,18 @@ from apps.live.models import LiveEvent, RecordPresence
 from apps.tenants.permissions import membership_has_permission
 
 
-def _event_data(event):
+def _event_data(event, show_reorder):
+    payload = event.payload
+    if not show_reorder and event.kind.startswith("inventory."):
+        payload = {
+            key: value for key, value in payload.items() if key != "reorder_point"
+        }
     return {
         "id": event.id,
         "kind": event.kind,
         "object_type": event.object_type,
         "object_id": event.object_id,
-        "payload": event.payload,
+        "payload": payload,
         "created_at": event.created_at.isoformat(),
     }
 
@@ -62,9 +67,8 @@ def poll(request):
         ]
 
     stock = {}
-    if (
-        request.GET.get("stock") == "1"
-        and membership_has_permission(request.tenant_membership, "inventory.view")
+    if request.GET.get("stock") == "1" and membership_has_permission(
+        request.tenant_membership, "inventory.view"
     ):
         stock_rows = StockBalance.objects.filter(
             tenant=tenant, warehouse__active=True, item__active=True
@@ -73,7 +77,11 @@ def poll(request):
             item_id = str(row["item_id"])
             stock.setdefault(item_id, {})[str(row["warehouse_id"])] = {
                 "quantity": str(row["quantity"]),
-                "reorder_point": str(row["reorder_point"]),
+                **(
+                    {"reorder_point": str(row["reorder_point"])}
+                    if request.has_pro_access
+                    else {}
+                ),
             }
         for item_id in CatalogItem.objects.filter(
             tenant=tenant, active=True, kind=CatalogItem.Kind.PRODUCT
@@ -95,7 +103,7 @@ def poll(request):
         {
             "cursor": cursor,
             "snapshot": snapshot,
-            "events": [_event_data(event) for event in events],
+            "events": [_event_data(event, request.has_pro_access) for event in events],
             "stock": stock,
         }
     )
@@ -222,9 +230,7 @@ def public_invoice_pdf(request, token):
         state=Invoice.State.ISSUED,
         kind=Invoice.Kind.INVOICE,
     )
-    response = HttpResponse(
-        render_invoice_pdf(invoice), content_type="application/pdf"
-    )
+    response = HttpResponse(render_invoice_pdf(invoice), content_type="application/pdf")
     filename = invoice.number.replace("/", "-")
     response["Content-Disposition"] = f'inline; filename="{filename}.pdf"'
     response["Cache-Control"] = "private, no-store"

@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 from django.db.models import Case, DateTimeField, F, IntegerField, When
 
+from apps.billing.access import require_pro
 from apps.inventory.models import StockBalance, StockMovement
 
 ZERO = Decimal("0")
@@ -45,6 +46,7 @@ def _consume(layers, quantity):
 
 def stock_aging_report(tenant, warehouse=None, as_of=None):
     """Return aged stock rows, with an exception bucket for ledger mismatches."""
+    require_pro(tenant)
     tz = ZoneInfo(tenant.timezone)
     today = as_of or datetime.now(tz).date()
     movements = (
@@ -118,10 +120,14 @@ def stock_aging_report(tenant, warehouse=None, as_of=None):
                     break
             if remaining:
                 exceptions.add(position)
-        elif movement.kind in (
-            StockMovement.Kind.OPENING,
-            StockMovement.Kind.STOCKTAKE,
-        ) and movement.quantity > ZERO:
+        elif (
+            movement.kind
+            in (
+                StockMovement.Kind.OPENING,
+                StockMovement.Kind.STOCKTAKE,
+            )
+            and movement.quantity > ZERO
+        ):
             layers_by_position[position].append(
                 {
                     "quantity": quantity,
@@ -129,11 +135,15 @@ def stock_aging_report(tenant, warehouse=None, as_of=None):
                     "source": ("adjustment", movement.pk),
                 }
             )
-        elif movement.kind in (
-            StockMovement.Kind.TRANSFER_OUT,
-            StockMovement.Kind.DISPATCH,
-            StockMovement.Kind.STOCKTAKE,
-        ) and movement.quantity < ZERO:
+        elif (
+            movement.kind
+            in (
+                StockMovement.Kind.TRANSFER_OUT,
+                StockMovement.Kind.DISPATCH,
+                StockMovement.Kind.STOCKTAKE,
+            )
+            and movement.quantity < ZERO
+        ):
             consumed, remaining = _consume(layers_by_position[position], quantity)
             if remaining:
                 exceptions.add(position)

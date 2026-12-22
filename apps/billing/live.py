@@ -18,7 +18,7 @@ def live_billing_readiness():
         else "invalid",
         "ready": False,
         "issues": [],
-        "required_plans": len(LIVE_PLAN_CODES),
+        "required_plans": 0,
         "published_plans": 0,
         "provider_verified_plans": 0,
         "provider_writes": False,
@@ -37,8 +37,6 @@ def live_billing_readiness():
         ).order_by("code")
     )
     result["published_plans"] = len(plans)
-    if len(plans) != len(LIVE_PLAN_CODES):
-        issues.append("published_live_plans_required")
     if configured():
         for plan in plans:
             try:
@@ -52,5 +50,7 @@ def live_billing_readiness():
     result["maintenance_issues"] = health["issues"]
     if not health["healthy"]:
         issues.append("live_maintenance_not_healthy")
-    result["ready"] = not issues
+    # Published legacy contracts cannot establish postpaid launch readiness.
+    issues.append("postpaid_billing_not_enabled")
+    result["ready"] = False
     return result

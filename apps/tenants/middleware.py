@@ -1,3 +1,6 @@
+from django.utils.functional import SimpleLazyObject
+
+from apps.billing.access import has_pro_access
 from apps.common.request_context import tenant_id_context
 from apps.tenants.models import TenantMembership
 from apps.tenants.permissions import membership_has_permission
@@ -50,6 +53,9 @@ class ActiveTenantMiddleware:
             else:
                 request.session.pop(ACTIVE_TENANT_SESSION_KEY, None)
 
+        request.has_pro_access = SimpleLazyObject(
+            lambda: has_pro_access(request.tenant)
+        )
         tenant_token = tenant_id_context.set(
             str(request.tenant.pk) if request.tenant else "-"
         )

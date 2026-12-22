@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{% if editing %}Edit outlet{% else %}Add outlet{% endif %} | KanakkuPro{% endblock %}
+{% block content %}
+{% if editing %}
+  {% include "partials/page_heading.html" with heading="Edit outlet" %}
+{% else %}
+  {% include "partials/page_heading.html" with heading="Add outlet" %}
+{% endif %}
+<form method="post" class="max-w-xl space-y-4">
+  {% csrf_token %}
+  {{ form.as_div }}
+  <div class="flex gap-2">
+    <button class="btn btn-primary" type="submit">Save outlet</button>
+    <a class="btn btn-ghost" href="{% url 'tenants:outlets' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

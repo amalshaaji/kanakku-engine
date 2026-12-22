@@ -9,7 +9,8 @@ from scripts.pilot_review import guard_database
 
 def seed_billing_review(password):
     from allauth.account.models import EmailAddress
-    from apps.billing.models import BillingPlan, Subscription
+    from apps.billing.catalogue import PRO, TRIAL_DAYS
+    from apps.billing.models import BillingPlan, PostpaidBill, ProTrial, Subscription
     from apps.tenants.models import Tenant, TenantMembership
     from django.contrib.auth import get_user_model
     from django.db import transaction
@@ -18,6 +19,12 @@ def seed_billing_review(password):
     if len(password) < 16:
         raise ValueError("Configure the ephemeral review password.")
     with transaction.atomic():
+        platform_admin = get_user_model().objects.create_superuser(
+            "billing-platform-admin@pilot.example.test", password=password
+        )
+        EmailAddress.objects.create(
+            user=platform_admin, email=platform_admin.email, verified=True, primary=True
+        )
         plan = BillingPlan.objects.create(
             code="billing-lifecycle-review",
             name="Lifecycle review",
@@ -27,7 +34,16 @@ def seed_billing_review(password):
             published=True,
         )
         for viewport in ("desktop", "mobile"):
-            for state in ("active", "uncertain"):
+            for state in (
+                "active",
+                "uncertain",
+                "eligible",
+                "expired",
+                "decline",
+                "grace",
+                "overdue",
+                "recovered",
+            ):
                 label = f"billing-{state}-{viewport}"
                 owner = get_user_model().objects.create_user(
                     f"{label}@pilot.example.test", password=password
@@ -38,6 +54,47 @@ def seed_billing_review(password):
                 tenant = Tenant.objects.create(name=label, slug=label)
                 TenantMembership.objects.create(tenant=tenant, user=owner, role="owner")
                 now = timezone.now().replace(microsecond=0)
+                if state == "eligible":
+                    continue
+                if state in {"expired", "decline"}:
+                    ProTrial.objects.create(
+                        tenant=tenant,
+                        started_by=owner,
+                        started_at=now - timedelta(days=TRIAL_DAYS),
+                        ends_at=now,
+                        offer_code=PRO.code,
+                        amount_paise=PRO.amount_paise,
+                        period_days=PRO.period_days,
+                    )
+                    continue
+                if state in {"grace", "overdue", "recovered"}:
+                    due = now - timedelta(days=4 if state == "grace" else 8)
+                    start = due - timedelta(days=PRO.period_days)
+                    trial = ProTrial.objects.create(
+                        tenant=tenant,
+                        started_by=owner,
+                        started_at=start - timedelta(days=TRIAL_DAYS),
+                        ends_at=start,
+                        decision=ProTrial.Decision.CONFIRM,
+                        decided_at=start,
+                        decided_by=owner,
+                        offer_code=PRO.code,
+                        amount_paise=PRO.amount_paise,
+                        period_days=PRO.period_days,
+                    )
+                    PostpaidBill.objects.create(
+                        trial=trial,
+                        period_start=start,
+                        period_end=due,
+                        issued_at=due,
+                        due_at=due,
+                        amount_paise=PRO.amount_paise,
+                        paid_at=now if state == "recovered" else None,
+                        reminder_at=due + timedelta(days=3)
+                        if state == "grace"
+                        else None,
+                    )
+                    continue
                 Subscription.objects.create(
                     tenant=tenant,
                     plan=plan,
@@ -106,6 +163,7 @@ def main():
     seed_billing_review(os.environ.get("PILOT_REVIEW_PASSWORD", ""))
     with (
         override_settings(
+            PLAN_ACCESS_ENFORCED=os.environ.get("REVIEW_PLAN_LIMITS") == "1",
             RAZORPAY_ENABLED=True,
             RAZORPAY_STANDARD_ENABLED=False,
             RAZORPAY_MODE="test",

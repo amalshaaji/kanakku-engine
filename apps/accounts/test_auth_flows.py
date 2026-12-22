@@ -95,7 +95,7 @@ class LoginAndPasswordResetTests(TestCase):
             response, reverse("billing:after_login"), fetch_redirect_response=False
         )
         self.assertRedirects(
-            self.client.get(reverse("billing:after_login")), reverse("billing:choose")
+            self.client.get(reverse("billing:after_login")), reverse("dashboard:index")
         )
         self.assertIn("_auth_user_id", self.client.session)
 

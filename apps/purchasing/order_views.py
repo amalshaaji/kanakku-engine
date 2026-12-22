@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.audit.models import AuditEvent
+from apps.billing.access import require_pro
 from apps.catalog.models import CatalogItem
 from apps.customers.permissions import tenant_permission_required
 from apps.inventory.selectors import order_lines_with_receipts
@@ -111,6 +112,7 @@ def order_edit(request, order_id=None):
     initial = {"order_date": today_for(request.tenant)}
     line_initial = []
     if not order and request.method == "GET" and request.GET.get("item"):
+        require_pro(request.tenant)
         item = get_object_or_404(
             CatalogItem,
             tenant=request.tenant,
@@ -144,9 +146,11 @@ def order_edit(request, order_id=None):
         ]
     bound = request.POST if request.method == "POST" else None
     form = PurchaseOrderForm(bound, tenant=request.tenant, initial=initial)
-    item_choices = CatalogItem.objects.filter(
-        tenant=request.tenant, active=True
-    ).only("id", "name").order_by("name")
+    item_choices = (
+        CatalogItem.objects.filter(tenant=request.tenant, active=True)
+        .only("id", "name")
+        .order_by("name")
+    )
     line_item_choices = [(item.pk, item.name) for item in item_choices]
     lines = PurchaseLineFormSet(
         bound,

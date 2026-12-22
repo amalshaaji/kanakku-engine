@@ -21,9 +21,9 @@ PLAN_COMPARISON = (
     },
     {
         "area": "Inventory, sales orders and purchasing",
-        "basic": "Planned",
-        "pro": "All Basic modules, when delivered",
-        "status": "Planned",
+        "basic": "One warehouse, stock counts, receipts, dispatches and purchasing",
+        "pro": "All Basic workflows plus multiple warehouses",
+        "status": "Available",
     },
     {
         "area": "Roles and permissions",
@@ -34,11 +34,8 @@ PLAN_COMPARISON = (
     {
         "area": "Advanced stock and procurement",
         "basic": "Not included",
-        "pro": (
-            "Procurement approvals, multiple warehouses, "
-            "stock transfers and reorder alerts"
-        ),
-        "status": "Planned",
+        "pro": "Stock transfers, reorder alerts and quick reorder",
+        "status": "Stock tools available. Procurement approvals planned",
     },
     {
         "area": "Manufacturing and job costing",
@@ -65,7 +62,7 @@ PLAN_COMPARISON = (
             "Standard reports plus custom dashboards, profitability, "
             "stock aging and operations"
         ),
-        "status": "Standard reports available; advanced reports planned",
+        "status": "Standard and advanced reports available",
     },
     {
         "area": "Integrations",
@@ -81,8 +78,8 @@ PLAN_COMPARISON = (
         "basic": "Standard export",
         "pro": "Advanced export, audit explorer and scheduled reports",
         "status": (
-            "Standard export and security audit logging available to both; "
-            "advanced tools planned"
+            "Standard exports available to both. Advanced report exports on Pro. "
+            "Scheduled reports planned"
         ),
     },
     {

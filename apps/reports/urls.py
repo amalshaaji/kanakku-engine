@@ -13,6 +13,7 @@ from apps.reports import (
 app_name = "reports"
 
 urlpatterns = [
+    path("expenses/", expense_views.expense_history, name="expense_history"),
     path("net-profit/", expense_views.net_profit_report, name="net_profit"),
     path("bank/", bank.bank_reconciliation, name="bank_reconciliation"),
     path("general-ledger/", general_ledger.general_ledger, name="general_ledger"),

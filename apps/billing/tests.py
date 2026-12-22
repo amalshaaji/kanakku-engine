@@ -172,8 +172,8 @@ class BillingTests(BillingFixtures, TestCase):
         response = self.client.get(
             reverse("billing:overview"), {"status": "paid", "tenant": str(uuid.uuid4())}
         )
-        self.assertContains(response, "No subscription has been set up")
-        self.assertContains(response, "Test billing")
+        self.assertContains(response, "Free forever")
+        self.assertNotContains(response, "Test billing")
         self.assertFalse(Subscription.objects.exists())
         self.assertEqual(self.client.post(reverse("billing:overview")).status_code, 405)
 
@@ -418,9 +418,12 @@ class BillingTests(BillingFixtures, TestCase):
         )
 
     @override_settings(SUBSCRIPTIONS_ENFORCED=True)
-    def test_expired_stale_missing_and_wrong_mode_subscriptions_deny_new_issuance(self):
-        with self.assertRaises(ValidationError):
-            self.issue()
+    def test_free_basic_allows_issuance_without_a_provider_subscription(self):
+        self.assertEqual(self.issue().state, "issued")
+        self.assertFalse(Subscription.objects.exists())
+
+    @override_settings(SUBSCRIPTIONS_ENFORCED=True)
+    def test_expired_stale_and_wrong_mode_subscriptions_deny_new_issuance(self):
         sub = self.subscription()
         now = timezone.now()
         for changes in [

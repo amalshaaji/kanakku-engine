@@ -261,3 +261,19 @@ class PilotFeedback(models.Model):
                 name="pilot_feedback_valid_status",
             ),
         ]
+
+
+class Outlet(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name="outlets")
+    name = models.CharField(max_length=100)
+    warehouse = models.ForeignKey("inventory.Warehouse", on_delete=models.PROTECT)
+    members = models.ManyToManyField(
+        TenantMembership, related_name="assigned_outlets", blank=True
+    )
+
+    class Meta:
+        ordering = ["name", "pk"]
+        constraints = [
+            models.UniqueConstraint(Lower("name"), "tenant", name="outlet_name_unique")
+        ]

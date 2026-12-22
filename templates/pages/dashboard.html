@@ -31,7 +31,7 @@
   <p class="overview-caption">All-time issued invoices, after issued corrections, and payments less reversals. Overdue dates follow your workspace time zone.</p>
   <div class="overview-metric-grid">
     <article><span>Total billed</span><strong>INR {{ financial_summary.invoiced|floatformat:2 }}</strong><small>All-time issued invoices after credit and debit notes</small></article>
-    <article><span>Net profit · month to date</span>{% if profit_costs_complete %}<strong>INR {{ net_profit|floatformat:2 }}</strong><small>After recorded operating expenses · {{ profit_period_start|date:"d M" }}–{{ profit_period_end|date:"d M Y" }}</small>{% else %}<strong class="overview-metric-unavailable">Needs cost data</strong><small>{{ profit_incomplete_lines }} invoice line{{ profit_incomplete_lines|pluralize }} need full dispatch and cost records</small>{% endif %}</article>
+{% if request.has_pro_access %}    <article><span>Net profit · month to date</span>{% if profit_costs_complete %}<strong>INR {{ net_profit|floatformat:2 }}</strong><small>After recorded operating expenses · {{ profit_period_start|date:"d M" }}–{{ profit_period_end|date:"d M Y" }}</small>{% else %}<strong class="overview-metric-unavailable">Needs cost data</strong><small>{{ profit_incomplete_lines }} invoice line{{ profit_incomplete_lines|pluralize }} need full dispatch and cost records</small>{% endif %}</article>{% endif %}
     <article><span>Net received</span><strong>INR {{ financial_summary.receipts|floatformat:2 }}</strong><small>After payment reversals</small></article>
     <article><span>Outstanding</span><strong>INR {{ financial_summary.receivables|floatformat:2 }}</strong><small>Open customer balances</small></article>
     <article class="overview-attention"><span>Overdue</span><strong>INR {{ financial_summary.overdue|floatformat:2 }}</strong><small>{{ financial_summary.overdue_count }} invoice{{ financial_summary.overdue_count|pluralize }} past due</small></article>
@@ -59,7 +59,7 @@
   <div class="overview-section-heading"><div><p class="overview-eyebrow">INVENTORY</p><h2 id="stock-overview-title">Stock snapshot</h2></div><a href="{% url 'inventory:stock' %}">View stock <span aria-hidden="true">↗</span></a></div>
   <div class="overview-stock-grid">
     <a href="{% url 'inventory:stock' %}"><span>Products with stock</span><strong>{{ stock_snapshot.stocked_products }}</strong><small>Distinct active products with stock on hand</small></a>
-    <a href="{% url 'inventory:stock' %}?low=1"><span>Low-stock positions</span><strong>{{ stock_snapshot.low_positions }}</strong><small>At or below the reorder point</small></a>
+{% if request.has_pro_access %}<a href="{% url 'inventory:stock' %}?low=1"><span>Low-stock positions</span><strong>{{ stock_snapshot.low_positions }}</strong><small>At or below the reorder point</small></a>{% endif %}
     <a href="{% url 'inventory:stock' %}"><span>Out-of-stock positions</span><strong>{{ stock_snapshot.out_positions }}</strong><small>Active products and warehouses</small></a>
   </div>
 </section>
