@@ -379,7 +379,9 @@ def receive_goods(
         else:
             expiry = None
         if item.pharmacy_medicine and (not batch_code or expiry is None):
-            raise ValidationError("Medicine receipts require a batch code and expiry date.")
+            raise ValidationError(
+                "Medicine receipts require a batch code and expiry date."
+            )
         prepared.append(
             (line, item, qty, balance(tenant, wh, item), batch_code, expiry)
         )
