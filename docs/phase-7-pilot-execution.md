@@ -130,6 +130,10 @@ Hosted rehearsal scenarios and evidence requirements are in the
 [rehearsal plan](phase-7-pilot-rehearsal.md). PR #6 stays open pending the
 Pillow 13.1.0 release and passing CI. Live billing remains disabled.
 
+Blank [session, support, incident and exit record templates](phase-7-pilot-record-templates.md)
+are ready for use in the restricted operator location; no participant results
+or operator assignments have been filled in.
+
 ## Launch record
 
 Complete this record before inviting pilot participants. Keep personal contact
