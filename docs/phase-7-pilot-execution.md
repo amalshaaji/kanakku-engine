@@ -105,6 +105,10 @@ preparation and cannot approve a cohort or close the external release gates.
 
 Use the [pilot operations checklist](phase-7-pilot-operations-checklist.md) for onboarding, support, incidents and exit.
 
+Hosted rehearsal scenarios and evidence requirements are in the
+[rehearsal plan](phase-7-pilot-rehearsal.md). PR #6 stays open pending the
+Pillow 13.1.0 release and passing CI. Live billing remains disabled.
+
 ## Launch record
 
 Complete this record before inviting pilot participants. Keep personal contact
