@@ -1,0 +1,24 @@
+{
+  "status": "local_preparation_verified_admission_pending",
+  "tests": 15,
+  "result": "passed",
+  "suites": [
+    "apps.tenants.test_pilot",
+    "apps.dashboard.test_pilot_acceptance"
+  ],
+  "coverage": [
+    "onboarding milestone timing and idempotency",
+    "permission and tenant isolation checks",
+    "feedback validation and audit rollback",
+    "owner-to-payment synthetic acceptance",
+    "issued invoice PDF consistency"
+  ],
+  "billing": "config.settings.test disables live providers and clears credentials; payment acceptance uses synthetic records",
+  "limitations": [
+    "Not a hosted browser or real participant trial",
+    "Live Neon authentication blocked by HTTP 402 GENERIC_QUOTA_EXCEEDED",
+    "Latest offsite restore deferred by owner",
+    "Operator, privacy and support decisions pending"
+  ],
+  "production_changed": false
+}

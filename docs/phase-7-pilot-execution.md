@@ -8,6 +8,45 @@ verified-email and password access controls. Hosted rollout is separate.
 Prepared on December 2, 2026. Status: preparation started; no businesses admitted.
 The [Phase 6 gate register](phase-7-pilot.md#phase-6-gate-register) remains open.
 
+## Preparation dashboard — December 24, 2026
+
+| Work | Status | Next action |
+| --- | --- | --- |
+| Isolated authentication regression | Passed: 28 tests | Resume real Neon flows after quota reset |
+| Live Neon authentication | Blocked: HTTP 402, `GENERIC_QUOTA_EXCEEDED` | Retry after the planned January 1 reset; verify actual allowance then |
+| Pilot onboarding and acceptance | Passed: 15 tests, including synthetic payment records and invoice PDF | Rehearse hosted browser workflow before admission |
+| Live Razorpay collection | Disabled in isolated test settings; credentials cleared | Keep disabled throughout pilot preparation |
+| Latest offsite restore | Deferred by owner; unverified | Review before admitting businesses |
+| Hosted pilot | Separate AWS/Neon deployment selected; provisioning deferred | Recheck allowance before provisioning |
+| Operations and participant admission | Pending | Confirm segment, operator/backup, support hours, incident contact and privacy/exit process |
+
+The first pilot test invocation could not load PDF libraries. Re-running with the
+existing local native libraries passed all 15 tests. The disposable test database
+was destroyed by the test runner. No production deployment, customer invitation,
+real payment or pilot admission occurred. See
+[preparation evidence](evidence/phase7-preparation-2026-12-24.json).
+
+## Next work: Phase 7 preparation
+
+The owner chose to skip the pending latest offsite archive restore and move to
+pilot preparation. This defers that check; it does not mark recovery verified
+or close Phase 6. Continue isolated rehearsal and onboarding preparation with
+Razorpay live billing disabled. Hosted provisioning remains deferred under the
+existing quota decision. Do not admit real businesses until the open release
+gates are reviewed and satisfied.
+
+Next preparation sequence:
+
+1. Verify the Neon authentication candidate in the isolated environment,
+   including email verification, account linking, recovery and administrator access.
+2. Rehearse onboarding, sales, inventory, reports and permission boundaries with
+   synthetic businesses; record failures and evidence.
+3. Complete operator, support, incident and privacy arrangements before admission.
+4. Review the remaining Phase 6 gates, including the deferred offsite restore,
+   before provisioning and admitting the approved pilot cohort.
+
+Authentication details: [verification evidence](evidence/phase7-auth-recheck-2026-12-24.json).
+
 ## Current execution handoff - December 11, 2026
 
 The owner confirmed the sequence: close Phase 6 verification, execute the pilot,
@@ -64,6 +103,8 @@ Save its result with the session evidence in the restricted operator location.
 `operator_admission_verified: false` is intentional: the command reports business
 preparation and cannot approve a cohort or close the external release gates.
 
+Use the [pilot operations checklist](phase-7-pilot-operations-checklist.md) for onboarding, support, incidents and exit.
+
 ## Launch record
 
 Complete this record before inviting pilot participants. Keep personal contact
@@ -73,7 +114,7 @@ details and consent evidence in a restricted operator location, outside Git.
 | --- | --- |
 | Initial business segment | Pending product-owner selection |
 | Cohort size | 3–5 consenting businesses |
-| Pilot environment and database | Pending; separate from synthetic review data |
+| Pilot environment and database | Separate AWS/Neon deployment selected; provisioning deferred until quota reset; synthetic review data stays separate |
 | Release commit / live deploy | Pending pilot release |
 | Phase 6 evidence review / reviewer / date | Pending |
 | Pilot operator and backup operator | Pending assignment |
