@@ -8,6 +8,27 @@ verified-email and password access controls. Hosted rollout is separate.
 Prepared on December 2, 2026. Status: preparation started; no businesses admitted.
 The [Phase 6 gate register](phase-7-pilot.md#phase-6-gate-register) remains open.
 
+## Workflow preparation follow-up — December 24, 2026
+
+The dirty local working tree passed 124 isolated workflow tests across invoice
+workflows, inventory receipts/adjustments/dispatches, financial reports, exports
+and tenant boundaries. Test settings disabled live payment paths and cleared
+provider credentials. The runner exited with a cleanup error because six sessions
+blocked database removal; the disposable local test database was subsequently
+dropped successfully with FORCE. All 124 test assertions passed. These results
+do not describe the exact PR #6 source tree, hosted browser behavior or real
+participant outcomes. [Evidence](evidence/phase7-workflows-2026-12-24.json).
+
+PR #6 remains open. Both CI runs for `dc97c27` passed application tests and
+restore/deployment checks but failed the Python dependency audit. No merge,
+production deployment or billing activation was performed.
+
+Remaining preparation decisions: initial business segment, named operator and
+backup, staffed support hours/channel, incident escalation contact, and reviewed
+privacy/exit arrangements. No participant invitations should be sent until those
+and the existing release gates are satisfied. Hosted rehearsal remains blocked
+by Neon quota; dependency remediation awaits an available Pillow patch.
+
 ## Preparation dashboard — December 24, 2026
 
 | Work | Status | Next action |
