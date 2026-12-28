@@ -134,6 +134,31 @@ Blank [session, support, incident and exit record templates](phase-7-pilot-recor
 are ready for use in the restricted operator location; no participant results
 or operator assignments have been filled in.
 
+## Proposed pilot segment and support setup
+
+Owner-recorded direction: start with small apparel retailers operating from one
+outlet and one warehouse. Begin with three consenting businesses; consider
+expanding to five only after review finds no unresolved financial or access issues.
+Select owners available for supervised onboarding and reconciliation against their
+existing records. Complex multi-outlet operations are outside this initial cohort.
+No participants are selected, invited or admitted by this direction.
+
+| Arrangement | Proposed value | Status |
+| --- | --- | --- |
+| Primary operator | Product owner (Amal), supervising onboarding and daily review | Assigned by owner; coverage confirmation pending |
+| Backup operator | Trusted person trained in access, escalation and recovery procedures | Assignment pending |
+| Participant support | Dedicated support email and a private WhatsApp conversation per business | Proposed; actual address/number pending |
+| Staffed hours | Monday–Saturday, 10 am–6 pm IST | Proposed; primary and backup coverage agreement pending |
+| Acknowledgement target | Within two staffed hours; urgent access/financial issues prioritized | Proposed; not a published service commitment |
+| Review cadence | Daily in week one, then twice weekly | Proposed |
+| Incident response | Amal assigned as incident lead; pause affected work and new admissions for suspected exposure, unexplained balances or access failures | Lead assigned; escalation contact/channel pending |
+
+Approve coverage before publishing hours or targets. Keep customer records,
+passwords and verification codes out of WhatsApp. Participant terms, privacy and
+exit arrangements still require review. Admissions remain pending, PR #6 remains
+open, and live Razorpay billing remains disabled. Existing cloud backups and jobs
+remain untouched while setup and verification are deferred.
+
 ## Launch record
 
 Complete this record before inviting pilot participants. Keep personal contact
@@ -141,14 +166,14 @@ details and consent evidence in a restricted operator location, outside Git.
 
 | Decision | Current value |
 | --- | --- |
-| Initial business segment | Pending product-owner selection |
+| Initial business segment | Small apparel retailers: one outlet and one warehouse |
 | Cohort size | 3–5 consenting businesses |
 | Pilot environment and database | Separate AWS/Neon deployment selected; provisioning deferred until quota reset; synthetic review data stays separate |
 | Release commit / live deploy | Pending pilot release |
 | Phase 6 evidence review / reviewer / date | Pending |
-| Pilot operator and backup operator | Pending assignment |
-| Support channel and staffed hours | Pending approval |
-| Incident escalation channel | Pending approval |
+| Pilot operator and backup operator | Amal assigned as primary; backup assignment pending |
+| Support channel and staffed hours | Proposed dedicated email + private WhatsApp; Mon–Sat 10 am–6 pm IST; coverage and contact details pending |
+| Incident escalation channel | Amal assigned incident lead; contact/channel pending |
 | Pilot start and review dates | Set after release gates pass |
 | Participant privacy/terms and exit process | Pending approval |
 

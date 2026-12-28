@@ -13,11 +13,11 @@ Use alongside the [execution kit](phase-7-pilot-execution.md),
 
 | Decision | Required record | Status |
 | --- | --- | --- |
-| Pilot scope | Initial business segment, supported workflows and cohort limit (3–5) | Owner decision pending |
-| Operations | Primary operator, backup and handover arrangements | Pending |
-| Support | Private contact channel, staffed hours and timezone | Pending |
-| Response expectations | Owner-approved acknowledgement and update intervals within staffed hours; urgent escalation outside them | Pending; no service promise made |
-| Incident handling | Incident lead, backup, notification channel and authority to pause admissions | Pending |
+| Pilot scope | Small apparel retailers, one outlet/warehouse; start with 3, review before expanding to 5 | Segment recorded; admissions pending |
+| Operations | Amal assigned primary operator; trained backup and handover arrangements | Backup assignment and coverage confirmation pending |
+| Support | Proposed dedicated email + private WhatsApp per business; Mon–Sat 10 am–6 pm IST | Contact details and coverage approval pending |
+| Response expectations | Proposed acknowledgement within two staffed hours; urgent access/financial issues prioritized; daily week-one reviews, then twice weekly | Proposed; no service promise published |
+| Incident handling | Amal assigned incident lead; pause admissions for incident triggers | Backup and notification contacts pending |
 | Participant terms | Approved information notice, consent, data use, retention and exit procedure | Pending |
 | Release | Exact commit, environment, review date and named admission reviewer | Pending |
 | Pilot dates | Start, checkpoints and closeout date | Set after gates pass |
