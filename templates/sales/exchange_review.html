@@ -67,7 +67,7 @@
       {% for settlement in settlements %}
         <li>{{ settlement.direction }} · INR {{ settlement.amount|floatformat:2 }} ·
           <a class="link" href="{% url 'sales:detail' settlement.replacement_id %}">{{ settlement.replacement }}</a>
-          <div class="text-sm">{{ settlement.reference }} · {{ settlement.recorded_at|date:"j M Y H:i" }}</div>
+          <div class="text-sm">{{ settlement.reference }} · {{ settlement.get_method_display }} · {{ settlement.recorded_at|date:"j M Y H:i" }}</div>
         </li>
       {% endfor %}
       </ul>

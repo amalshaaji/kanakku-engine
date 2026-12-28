@@ -13,6 +13,7 @@ from django.views.decorators.http import require_http_methods
 from apps.catalog.permissions import tenant_permission_required
 from apps.payments.models import Payment, PaymentReversal
 from apps.sales.forms import StyledForm
+from apps.sales.models import ExchangeSettlement
 from apps.sales.services import today_for
 
 
@@ -98,9 +99,17 @@ def summarize_shift(*, tenant, cashier, data):
             }
         )
     cash = payments.get(Payment.Method.CASH, {}).get("amount", Decimal(0))
+    exchange_cash = ExchangeSettlement.objects.filter(
+        dispatch__tenant=tenant,
+        recorded_by=cashier,
+        method="cash",
+        recorded_at__gte=start,
+        recorded_at__lt=end,
+    ).aggregate(amount=Sum("difference"))["amount"] or Decimal(0)
     expected = (
         (data["opening_cash"] or Decimal(0))
         + cash
+        + exchange_cash
         - reversals.get(Payment.Method.CASH, Decimal(0))
     )
     counted = data["counted_cash"]
@@ -108,6 +117,7 @@ def summarize_shift(*, tenant, cashier, data):
         "start": start,
         "end": end,
         "rows": rows,
+        "exchange_cash": exchange_cash,
         "expected": expected,
         "counted": counted,
         "difference": counted - expected if counted is not None else None,

@@ -27,6 +27,7 @@
     <div class="card-body">
       <h2 id="cash-check" class="card-title">Cash reconciliation</h2>
       <dl class="grid grid-cols-2 gap-2">
+        <dt>Net cash exchange differences</dt><dd>INR {{ summary.exchange_cash|floatformat:2 }}</dd>
         <dt>Expected cash</dt><dd>INR {{ summary.expected|floatformat:2 }}</dd>
         {% if summary.counted is not None %}
         <dt>Counted cash</dt><dd>INR {{ summary.counted|floatformat:2 }}</dd>
