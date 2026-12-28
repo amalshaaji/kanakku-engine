@@ -59,7 +59,7 @@ details, so private screens and configuration remain unverified.
 
 ## Phased feature expansion
 
-Finish Phase 9.1 with product exchanges and shift summaries. Then prioritize
+Product exchanges and shift summaries are implemented locally. For remaining work prioritize
 inventory traceability (9.2), accounting (9.3), and the customer timeline
 (the first slice of 9.4), in that order. Use the resulting stock, financial,
 and customer records for the later storefront, outlet reports, and business
@@ -92,24 +92,60 @@ recorded by the signed-in user over a workspace-local window, including
 overnight shifts. It compares opening cash and net cash movements with a
 cashier-entered count. Counts are calculated on demand.
 
-### Phase status
+### Phase status — code review, December 24, 2026
 
-| Phase | Status | Next or remaining work |
+This table replaces the older progress summary. “Implemented” means present in
+this local working tree with supporting tests, not production acceptance. The
+checkout includes uncommitted application changes and differs from PR #6.
+Tests were inspected for coverage in this review, not rerun. Earlier demo claims
+remain historical unless linked release evidence establishes the exact scope.
+
+| Phase | Implemented in code | Remaining scope / verification |
 | --- | --- | --- |
-| 9.1 Retail counter | Implemented locally | Release verification and deployment |
-| 9.2 Inventory traceability | Complete per owner review | Batch and expiry workflows delivered |
-| 9.3 Accounting and compliance | In progress | Supplier accounting, journal entries, bank reconciliation and GST exports |
-| 9.4 CRM and service | In progress | Customer timeline, follow-ups, quotes, draft invoice conversion and lead pipeline with quote and invoice links implemented locally. Loyalty and support remain. |
-| 9.5 Customer communications | In progress | Consent, email campaigns, email and WhatsApp quote delivery and reminders implemented locally. Live WhatsApp verification and SMS delivery remain. |
-| 9.6 Online commerce and logistics | In progress | Public storefront, cart, pending orders and warehouse fulfilment, manual courier tracking and COD reconciliation implemented locally. |
-| 9.7 Outlets and franchise operations | In progress | Outlet setup, staff assignments and warehouse-based outlet reports implemented. Consolidated reporting, outlet profitability and franchise controls remain. |
-| 9.8 Industry modules | In progress | All seven industry workflows implemented and verified locally, including EV service intake, inspection, handover and invoicing. |
-| 9.9 Mobile and business assistant | In progress | Mobile task shortcuts, supported natural-language reports and reviewed customer follow-ups verified locally. |
+| 9.1 Retail counter | SKU scanning, Code 128 labels, size/colour variants, invoice-linked exchanges, external difference-settlement records and cashier shift summaries | Hosted end-to-end sale/exchange/shift reconciliation and exact release verification. Difference settlement records do not transfer funds or post payments automatically. |
+| 9.2 Inventory traceability | Receipt batches and expiry dates, warehouse stock movement history, pharmacy valid-batch allocation and batch-linked dispatch returns | General serial/IMEI lifecycle tracking was not found. Complete receipt → transfer → sale → return traceability acceptance for the full original scope. Earlier owner-reviewed completion applies to delivered batch/expiry scope. |
+| 9.3 Accounting and compliance | Sales/purchase reporting, supplier bills/payments and outstanding balances, source-derived general ledger including supplier entries, manual bank matching with duplicate/amount controls, financial CSV exports | Standalone journal-entry posting, dedicated daybook and GST-specific preparation exports were not found. General ledger is derived from source records; do not describe it as a complete journal system. Full period reconciliation and hosted acceptance remain. |
+| 9.4 CRM and service | Customer timeline, assigned follow-ups, quotes, acceptance-to-draft-invoice conversion, lead stages and customer/quote/invoice links | Loyalty credits, support tickets and service-deadline workflow remain; hosted end-to-end CRM acceptance. Industry repair jobs are not a general support-ticket system. |
+| 9.5 Customer communications | Communication preferences/consent, quote emails, invoice reminders, marketing campaigns, recipient preview/test send, unsubscribe/opt-out controls, Twilio WhatsApp adapter and delivery timeline | Live WhatsApp delivery/opt-out verification deferred; shared inbox, reusable communications template management and chatbot-to-human handoff were not found. SMS remains an earlier optional follow-up, not an original Phase 9.5 deliverable. Hosted email/campaign acceptance remains. |
+| 9.6 Online commerce and logistics | Published storefront/cart, pending orders, review/warehouse fulfilment, manual shipment tracking, COD collection/remittance reconciliation | Dedicated wholesale catalogue/pricing and complete shopper return workflow were not found. Verify full fulfil-and-return journey, stock/COD reconciliation and hosted release. Manual tracking is not automated courier integration. |
+| 9.7 Outlets and franchise operations | Outlet setup, warehouse links, staff assignments, assigned-outlet access and warehouse dispatch/return reports | Headquarters consolidated reporting, outlet profitability, franchise controls and branding remain. Per-outlet dispatch reporting is not consolidated accounting/profitability. |
+| 9.8 Industry modules | Apparel, pharmacy, repair, transport, contractor, solar and EV workflow services, views, records and tests are present | Reconcile each module's migration, demo and exact hosted release evidence before claiming release completion. EV workflow has a regression test; do not retain the older blanket claim that its demo is necessarily unperformed. This review did not repeat the seven demos. |
+| 9.9 Mobile and business assistant | Priority mobile shortcuts, bounded supported financial/business questions, reviewed follow-up creation, membership rechecks and audit coverage; assistant browser test exists | Hosted mobile/device/keyboard acceptance, answer-to-record reconciliation, confirmation and audit checks on the exact release. Implementation is a bounded assistant, not unrestricted natural-language business automation. |
 
-Statuses cover the expansion scope above. Existing sales and inventory features
-are already recorded in the feature comparison.
-The expansion phases build on Kanakku's current invoicing and inventory
-services. Payment rollout continues under Phase 8.
+### Code references supporting this review
+
+- Retail: `apps/catalog/barcodes.py`, `apps/sales/pos.py`,
+  `apps/sales/test_apparel.py`, `apps/sales/test_shifts.py`.
+- Traceability: `apps/inventory/models.py`, `apps/inventory/dispatches.py`,
+  `apps/inventory/test_pharmacy.py`, `apps/inventory/test_dispatches.py`.
+- Accounting: `apps/purchasing/payables.py`, `apps/purchasing/test_payables.py`,
+  `apps/reports/general_ledger.py`, `apps/reports/bank.py`,
+  `apps/reports/test_general_ledger.py`, `apps/reports/test_bank.py`.
+- CRM and communications: `apps/customers/timeline.py`, `quotes.py`,
+  `pipeline.py`, `campaigns.py`, `communications.py`, `whatsapp.py`, and their
+  corresponding `test_*.py` modules in the same application.
+- Commerce: `apps/catalog/storefront.py`, `checkout.py`, `fulfilment.py`,
+  `tracking.py`, `cod.py`, `test_storefront.py`, `test_fulfilment.py`.
+- Outlets: `apps/tenants/outlets.py`, `outlet_reports.py`,
+  `test_outlets.py`, `test_outlet_reports.py`.
+- Industries: `apps/catalog/apparel.py`, `apps/inventory/test_pharmacy.py`,
+  `apps/customers/{repairs,transport,contractors,solar,ev}.py` and matching tests.
+- Assistant/mobile: `apps/dashboard/assistant.py`, `test_assistant.py`,
+  `tests/browser/assistant.spec.mjs` and workspace templates.
+
+### Release boundaries and next order
+
+PR #6 remains open while its Python dependency audit fails. Live Razorpay billing
+stays disabled; this documentation review changes no runtime settings. Cloud
+backup setup/verification remains deferred, with existing archives/jobs untouched.
+Neon quota currently blocks fresh hosted authentication acceptance.
+
+Before adding expansion features, finish Phase 7 readiness and the apparel pilot
+rehearsal. For later development, prioritize original-scope traceability gaps,
+accounting reconciliation/journal/GST gaps, then CRM loyalty/support. Keep feature
+implementation, local tests, hosted acceptance and production deployment as
+separate statuses. The 124 recent workflow tests cover selected local workflows;
+they do not establish all Phase 9 deliverables or exact PR #6 release readiness.
 
 ### Phase 9.2 receipt batches
 
