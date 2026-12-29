@@ -244,6 +244,7 @@ def exchange_review(request, invoice_id):
                     settlement = ExchangeSettlement.objects.create(
                         dispatch=dispatch,
                         replacement=replacement,
+                        method=settlement_form.cleaned_data["method"],
                         returned_value=returned_total,
                         difference=difference,
                         reference=settlement_form.cleaned_data["reference"],

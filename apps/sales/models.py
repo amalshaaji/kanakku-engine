@@ -318,6 +318,12 @@ class ExchangeSettlement(models.Model):
     replacement = models.OneToOneField(
         Invoice, on_delete=models.PROTECT, related_name="exchange_settlement"
     )
+    method = models.CharField(
+        max_length=12,
+        blank=True,
+        default="",
+        choices=[("", "Unclassified"), ("cash", "Cash"), ("non_cash", "Non-cash")],
+    )
     returned_value = money_field()
     difference = money_field()
     reference = models.CharField(max_length=120)

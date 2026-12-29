@@ -1,0 +1,28 @@
+{
+  "status": "test_assertions_passed_cleanup_recovered",
+  "tests": 124,
+  "failures": 0,
+  "elapsed_test_seconds": 9.602,
+  "suites": [
+    "apps.sales.test_workflow",
+    "apps.inventory.tests",
+    "apps.inventory.test_adjustments",
+    "apps.inventory.test_dispatches",
+    "apps.reports.test_financial",
+    "apps.reports.test_exports",
+    "apps.tenants.test_multitenancy"
+  ],
+  "source": "dirty local working tree; not identical to PR #6",
+  "head_commit": "a80dcdf36868b500370f8d48354f0f55e2e936fc",
+  "billing": "config.settings.test disables live provider/checkout/webhooks and clears credentials",
+  "database": "isolated loopback PostgreSQL port 55434; disposable test database destroyed",
+  "production_changed": false,
+  "limitations": [
+    "Automated local checks, not hosted-browser or participant evidence",
+    "Pillow dependency audit remains a CI blocker",
+    "Live Neon authentication remains blocked by quota",
+    "Offsite restore deferred; operator and manual release gates remain open"
+  ],
+  "runner_exit_code": 1,
+  "cleanup": "Automatic drop blocked by six sessions; explicitly dropped only loopback port 55434 test_postgres WITH FORCE successfully"
+}

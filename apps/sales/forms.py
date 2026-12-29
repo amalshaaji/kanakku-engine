@@ -303,6 +303,18 @@ class ExchangeDifferenceForm(StyledForm):
 
 
 class ExchangeSettlementForm(ExchangeDifferenceForm):
+    method = forms.ChoiceField(
+        choices=[
+            ("", "Unclassified — exclude from cash summary"),
+            ("cash", "Cash"),
+            ("non_cash", "Non-cash"),
+        ],
+        required=False,
+        help_text=(
+            "Record only the additional difference here. "
+            "Do not also enter it as an invoice payment."
+        ),
+    )
     expected_difference = forms.DecimalField(
         max_digits=18, decimal_places=2, widget=forms.HiddenInput
     )

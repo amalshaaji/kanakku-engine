@@ -107,6 +107,7 @@ class ApparelWorkflowTests(FinancialFixtures, TestCase):
                 {
                     **selection,
                     "expected_difference": "50.00",
+                    "method": "cash",
                     "reference": "APPAREL-RECEIPT",
                     "confirmed": "on",
                 },
@@ -118,3 +119,38 @@ class ApparelWorkflowTests(FinancialFixtures, TestCase):
         self.assertEqual(settlement.difference, 50)
         self.assertEqual(StockBalance.objects.get(item=medium).quantity, 3)
         self.assertEqual(StockBalance.objects.get(item=large).quantity, 2)
+
+        from decimal import Decimal
+
+        from apps.sales.shifts import summarize_shift
+
+        summary = summarize_shift(
+            tenant=self.tenant,
+            cashier=self.owner,
+            data={
+                "day": self.today,
+                "start": None,
+                "end": None,
+                "opening_cash": Decimal("0"),
+                "counted_cash": Decimal("349"),
+            },
+        )
+        self.assertEqual(summary["exchange_cash"], Decimal("50"))
+        self.assertEqual(summary["expected"], Decimal("349"))
+        self.assertEqual(summary["difference"], 0)
+        settlement.method = ""
+        settlement.save(update_fields=["method"])
+        self.assertEqual(
+            summarize_shift(
+                tenant=self.tenant,
+                cashier=self.owner,
+                data={
+                    "day": self.today,
+                    "start": None,
+                    "end": None,
+                    "opening_cash": Decimal("0"),
+                    "counted_cash": None,
+                },
+            )["expected"],
+            Decimal("299"),
+        )

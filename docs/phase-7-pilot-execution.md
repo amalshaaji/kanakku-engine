@@ -8,6 +8,78 @@ verified-email and password access controls. Hosted rollout is separate.
 Prepared on December 2, 2026. Status: preparation started; no businesses admitted.
 The [Phase 6 gate register](phase-7-pilot.md#phase-6-gate-register) remains open.
 
+## Current owner direction: cloud backups deferred
+
+Cloud backup setup and verification are deferred for now at the owner's request.
+Existing backup archives, retention rules and automated jobs must remain untouched.
+This direction does not authorize deleting backups or disabling existing uploads.
+GitHub pushes and independent Phase 7 preparation may continue. Live Razorpay
+billing stays disabled. PR #6 remains open pending the Pillow patch and passing CI.
+
+The deferred recovery checks remain unverified; this is not Phase 6 closure or
+pilot admission approval. Continue local rehearsal preparation and operator,
+support, incident and participant-exit planning while hosted auth is quota-blocked.
+
+## Workflow preparation follow-up — December 24, 2026
+
+The dirty local working tree passed 124 isolated workflow tests across invoice
+workflows, inventory receipts/adjustments/dispatches, financial reports, exports
+and tenant boundaries. Test settings disabled live payment paths and cleared
+provider credentials. The runner exited with a cleanup error because six sessions
+blocked database removal; the disposable local test database was subsequently
+dropped successfully with FORCE. All 124 test assertions passed. These results
+do not describe the exact PR #6 source tree, hosted browser behavior or real
+participant outcomes. [Evidence](evidence/phase7-workflows-2026-12-24.json).
+
+PR #6 remains open. Both CI runs for `dc97c27` passed application tests and
+restore/deployment checks but failed the Python dependency audit. No merge,
+production deployment or billing activation was performed.
+
+Remaining preparation decisions: initial business segment, named operator and
+backup, staffed support hours/channel, incident escalation contact, and reviewed
+privacy/exit arrangements. No participant invitations should be sent until those
+and the existing release gates are satisfied. Hosted rehearsal remains blocked
+by Neon quota; dependency remediation awaits an available Pillow patch.
+
+## Preparation dashboard — December 24, 2026
+
+| Work | Status | Next action |
+| --- | --- | --- |
+| Isolated authentication regression | Passed: 28 tests | Resume real Neon flows after quota reset |
+| Live Neon authentication | Blocked: HTTP 402, `GENERIC_QUOTA_EXCEEDED` | Retry after the planned January 1 reset; verify actual allowance then |
+| Pilot onboarding and acceptance | Passed: 15 tests, including synthetic payment records and invoice PDF | Rehearse hosted browser workflow before admission |
+| Live Razorpay collection | Disabled in isolated test settings; credentials cleared | Keep disabled throughout pilot preparation |
+| Latest offsite restore | Deferred by owner; unverified | Review before admitting businesses |
+| Hosted pilot | Separate AWS/Neon deployment selected; provisioning deferred | Recheck allowance before provisioning |
+| Operations and participant admission | Pending | Confirm segment, operator/backup, support hours, incident contact and privacy/exit process |
+
+The first pilot test invocation could not load PDF libraries. Re-running with the
+existing local native libraries passed all 15 tests. The disposable test database
+was destroyed by the test runner. No production deployment, customer invitation,
+real payment or pilot admission occurred. See
+[preparation evidence](evidence/phase7-preparation-2026-12-24.json).
+
+## Next work: Phase 7 preparation
+
+The owner chose to skip the pending latest offsite archive restore and move to
+pilot preparation. This defers that check; it does not mark recovery verified
+or close Phase 6. Continue isolated rehearsal and onboarding preparation with
+Razorpay live billing disabled. Hosted provisioning remains deferred under the
+existing quota decision. Do not admit real businesses until the open release
+gates are reviewed and satisfied.
+
+Next preparation sequence:
+
+1. Verify the Neon authentication candidate in the isolated environment,
+   including email verification, account linking, recovery and administrator access.
+2. Rehearse onboarding, sales, inventory, reports and permission boundaries with
+   synthetic businesses; record failures and evidence.
+3. Complete operator, support, incident and privacy arrangements before admission.
+4. Review the remaining Phase 6 gates, including the deferred offsite restore,
+   before provisioning and admitting the approved pilot cohort.
+
+Authentication details: [verification evidence](evidence/phase7-auth-recheck-2026-12-24.json).
+
 ## Current execution handoff - December 11, 2026
 
 The owner confirmed the sequence: close Phase 6 verification, execute the pilot,
@@ -64,6 +136,45 @@ Save its result with the session evidence in the restricted operator location.
 `operator_admission_verified: false` is intentional: the command reports business
 preparation and cannot approve a cohort or close the external release gates.
 
+Use the [pilot operations checklist](phase-7-pilot-operations-checklist.md) for onboarding, support, incidents and exit.
+
+Hosted rehearsal scenarios and evidence requirements are in the
+[rehearsal plan](phase-7-pilot-rehearsal.md). PR #6 stays open pending the
+Pillow 13.1.0 release and passing CI. Live billing remains disabled.
+
+Blank [session, support, incident and exit record templates](phase-7-pilot-record-templates.md)
+are ready for use in the restricted operator location; no participant results
+or operator assignments have been filled in.
+
+## Proposed pilot segment and support setup
+
+Owner-recorded direction: start with small apparel retailers operating from one
+outlet and one warehouse. Begin with three consenting businesses; consider
+expanding to five only after review finds no unresolved financial or access issues.
+Select owners available for supervised onboarding and reconciliation against their
+existing records. Complex multi-outlet operations are outside this initial cohort.
+No participants are selected, invited or admitted by this direction.
+
+| Arrangement | Proposed value | Status |
+| --- | --- | --- |
+| Primary operator | Product owner (Amal), supervising onboarding and daily review | Assigned by owner; coverage confirmation pending |
+| Backup operator | Trusted person trained in access, escalation and recovery procedures | Assignment pending |
+| Participant support | Dedicated support email and a private WhatsApp conversation per business | Proposed; actual address/number pending |
+| Staffed hours | Monday–Saturday, 10 am–6 pm IST | Proposed; primary and backup coverage agreement pending |
+| Acknowledgement target | Within two staffed hours; urgent access/financial issues prioritized | Proposed; not a published service commitment |
+| Review cadence | Daily in week one, then twice weekly | Proposed |
+| Incident response | Amal assigned as incident lead; pause affected work and new admissions for suspected exposure, unexplained balances or access failures | Lead assigned; escalation contact/channel pending |
+
+Approve coverage before publishing hours or targets. Keep customer records,
+passwords and verification codes out of WhatsApp. Participant terms, privacy and
+exit arrangements still require review. Admissions remain pending, PR #6 remains
+open, and live Razorpay billing remains disabled. Existing cloud backups and jobs
+remain untouched while setup and verification are deferred.
+
+Use the [operator approval record](phase-7-operator-approval.md) to finish
+backup/support assignments, coverage and participant-information review.
+Unanswered items remain pending and admissions remain on hold.
+
 ## Launch record
 
 Complete this record before inviting pilot participants. Keep personal contact
@@ -71,14 +182,14 @@ details and consent evidence in a restricted operator location, outside Git.
 
 | Decision | Current value |
 | --- | --- |
-| Initial business segment | Pending product-owner selection |
+| Initial business segment | Small apparel retailers: one outlet and one warehouse |
 | Cohort size | 3–5 consenting businesses |
-| Pilot environment and database | Pending; separate from synthetic review data |
+| Pilot environment and database | Separate AWS/Neon deployment selected; provisioning deferred until quota reset; synthetic review data stays separate |
 | Release commit / live deploy | Pending pilot release |
 | Phase 6 evidence review / reviewer / date | Pending |
-| Pilot operator and backup operator | Pending assignment |
-| Support channel and staffed hours | Pending approval |
-| Incident escalation channel | Pending approval |
+| Pilot operator and backup operator | Amal assigned as primary; backup assignment pending |
+| Support channel and staffed hours | Proposed dedicated email + private WhatsApp; Mon–Sat 10 am–6 pm IST; coverage and contact details pending |
+| Incident escalation channel | Amal assigned incident lead; contact/channel pending |
 | Pilot start and review dates | Set after release gates pass |
 | Participant privacy/terms and exit process | Pending approval |
 
