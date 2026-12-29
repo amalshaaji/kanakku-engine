@@ -8,6 +8,18 @@ verified-email and password access controls. Hosted rollout is separate.
 Prepared on December 2, 2026. Status: preparation started; no businesses admitted.
 The [Phase 6 gate register](phase-7-pilot.md#phase-6-gate-register) remains open.
 
+## Current owner direction: cloud backups deferred
+
+Cloud backup setup and verification are deferred for now at the owner's request.
+Existing backup archives, retention rules and automated jobs must remain untouched.
+This direction does not authorize deleting backups or disabling existing uploads.
+GitHub pushes and independent Phase 7 preparation may continue. Live Razorpay
+billing stays disabled. PR #6 remains open pending the Pillow patch and passing CI.
+
+The deferred recovery checks remain unverified; this is not Phase 6 closure or
+pilot admission approval. Continue local rehearsal preparation and operator,
+support, incident and participant-exit planning while hosted auth is quota-blocked.
+
 ## Workflow preparation follow-up — December 24, 2026
 
 The dirty local working tree passed 124 isolated workflow tests across invoice
@@ -158,6 +170,10 @@ passwords and verification codes out of WhatsApp. Participant terms, privacy and
 exit arrangements still require review. Admissions remain pending, PR #6 remains
 open, and live Razorpay billing remains disabled. Existing cloud backups and jobs
 remain untouched while setup and verification are deferred.
+
+Use the [operator approval record](phase-7-operator-approval.md) to finish
+backup/support assignments, coverage and participant-information review.
+Unanswered items remain pending and admissions remain on hold.
 
 ## Launch record
 
