@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if signing_out %}Sign out{% else %}Reset password{% endif %} | Kanakku{% endblock %}
+{% block content %}
+<section class="admin-portal-card" aria-labelledby="recovery-title">
+  <h1 id="recovery-title">{% if signing_out %}Signing out{% else %}Reset your password{% endif %}</h1>
+  <p id="recovery-status" role="status" aria-live="polite"></p>
+  {% if not signing_out %}
+  <form id="neon-recovery" data-stage="request" class="admin-portal-form">
+    <label class="admin-portal-field">Work email<input type="email" name="email" autocomplete="email" required></label>
+    <div id="reset-fields" hidden>
+      <label class="admin-portal-field">Reset code<input name="otp" autocomplete="one-time-code" inputmode="numeric"></label>
+      <label class="admin-portal-field">New password<input type="password" name="password" autocomplete="new-password" minlength="8"></label>
+    </div>
+    <button type="submit" class="btn btn-primary">Send reset code</button>
+    <button type="button" id="resend-reset" class="btn btn-outline" hidden>Resend reset code</button>
+  </form>
+  {% endif %}
+  <p><a href="{% url 'account_login' %}">Sign in</a></p>
+</section>
+{{ neon_auth_url|json_script:"neon-auth-config" }}
+{% endblock %}
+{% block extra_body %}<script src="{% static 'js/neon-recovery.js' %}" defer></script>{% endblock %}

@@ -283,3 +283,11 @@ CACHES = {
         "LOCATION": "kankku-local-auth-rate-limits",
     }
 }
+
+NEON_AUTH_ENABLED = os.environ.get("NEON_AUTH_ENABLED", "false").lower() == "true"
+NEON_AUTH_BASE_URL = os.environ.get("NEON_AUTH_BASE_URL", "")
+NEON_AUTH_JWKS_URL = os.environ.get("NEON_AUTH_JWKS_URL", "")
+AUTHENTICATION_BACKENDS += ["apps.accounts.neon_backend.NeonBackend"]
+
+if NEON_AUTH_ENABLED:
+    AUTHENTICATION_BACKENDS = ["apps.accounts.neon_backend.NeonBackend"]

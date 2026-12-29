@@ -5,10 +5,14 @@
     "build:css": "npx @tailwindcss/cli -i ./assets/css/input.css -o ./static/css/app.css --minify",
     "watch:css": "npx @tailwindcss/cli -i ./assets/css/input.css -o ./static/css/app.css --watch",
     "build:vendor": "mkdir -p static/vendor && cp node_modules/htmx.org/dist/htmx.min.js static/vendor/htmx.min.js",
-    "build": "npm run build:css && npm run build:vendor",
-    "test:browser": "playwright test"
+    "build": "npm run build:css && npm run build:vendor && npm run build:auth",
+    "test:browser": "playwright test",
+    "build:auth": "esbuild assets/js/neon-auth.js assets/js/neon-recovery.js --bundle --format=iife --platform=browser --target=es2022 --outdir=static/js"
   },
   "dependencies": {
+    "@neon/auth": "^0.9.0",
+    "@neon/config": "^1.18.2",
+    "@neon/env": "^2.1.31",
     "daisyui": "^5.0.0",
     "htmx.org": "^2.0.0"
   },
@@ -16,6 +20,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/cli": "^4.0.0",
+    "esbuild": "^0.28.2",
     "tailwindcss": "^4.0.0"
   }
 }

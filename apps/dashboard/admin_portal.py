@@ -1,8 +1,12 @@
+from urllib.parse import urlencode
+
 from allauth.account.views import LoginView
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
+from django.urls import reverse
 
 from .forms import AdminPortalLoginForm, AdminStaffSignupForm
 from .platform import platform_overview
@@ -31,6 +35,12 @@ def login(request):
         if not _is_staff(request.user):
             raise PermissionDenied("Only administrators can access the admin portal.")
         return redirect("admin_portal:dashboard")
+    if settings.NEON_AUTH_ENABLED:
+        return redirect(
+            reverse("account_login")
+            + "?"
+            + urlencode({"next": reverse("admin_portal:dashboard")})
+        )
     view = LoginView.as_view(
         form_class=AdminPortalLoginForm,
         template_name="admin_portal/login.html",

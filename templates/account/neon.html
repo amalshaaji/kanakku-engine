@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if mode == 'signup' %}Create account{% else %}Sign in{% endif %} | Kanakku{% endblock %}
+{% block content %}
+<section class="admin-portal-card" aria-labelledby="auth-title">
+  <h1 id="auth-title">{% if mode == 'signup' %}Create your account{% else %}Welcome back{% endif %}</h1>
+  <form data-neon-auth="{{ mode }}" class="admin-portal-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next_url }}">
+    {% if mode == 'signup' %}
+    <label class="admin-portal-field">Full name<input name="name" autocomplete="name" required maxlength="160"></label>
+    {% endif %}
+    <label class="admin-portal-field">Work email<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+    <label class="admin-portal-field">Password<input type="password" name="password" autocomplete="{% if mode == 'signup' %}new-password{% else %}current-password{% endif %}" required minlength="8"></label>
+    <label class="admin-portal-field">Business name<input name="business_name" autocomplete="organization" maxlength="200" {% if mode == 'signup' %}required{% endif %}><small>Required when creating your first workspace.</small></label>
+    <div id="existing-account" hidden><label class="admin-portal-field">Existing Kanakku password<input type="password" name="existing_password" autocomplete="current-password"><small>Confirm ownership to connect your existing workspace.</small></label></div>
+    <p id="auth-status" role="status" aria-live="polite"></p>
+    <button type="submit" class="btn btn-primary">{% if mode == 'signup' %}Create account{% else %}Sign in{% endif %}</button>
+  </form>
+  <form id="email-verification" class="admin-portal-form" hidden>
+    <label class="admin-portal-field">Email verification code<input name="otp" inputmode="numeric" autocomplete="one-time-code" required></label>
+    <button type="submit" class="btn btn-primary">Verify email</button>
+    <button type="button" id="resend-otp" class="btn btn-outline">Resend code</button>
+  </form>
+  <p><a href="{% url 'account_reset_password' %}">Forgot your password?</a></p>
+  <p>{% if mode == 'signup' %}<a href="{% url 'account_login' %}">Already registered? Sign in</a>{% else %}<a href="{% url 'account_signup' %}">Create an account</a>{% endif %}</p>
+</section>
+{{ neon_auth_url|json_script:"neon-auth-config" }}
+{% endblock %}
+{% block extra_body %}<script src="{% static 'js/neon-auth.js' %}" defer></script>{% endblock %}

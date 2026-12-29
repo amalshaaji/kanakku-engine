@@ -3,6 +3,7 @@ brotli==1.2.1
 certifi==2026.11.20
 cffi==2.1.1
 charset-normalizer==3.5.3
+cryptography==50.0.2
 cssselect2==0.10.1
 dj-database-url==3.1.2
 Django==5.2.20
@@ -20,6 +21,7 @@ psycopg-binary==3.3.9
 pycparser==3.12
 pydyf==0.13.0
 Pygments==2.21.0
+PyJWT[crypto]==2.15.1
 pypdf==7.1.1
 pyphen==0.18.1
 pytest==9.2.0

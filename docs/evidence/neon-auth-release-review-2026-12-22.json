@@ -1,0 +1,84 @@
+{
+  "scope": "Neon authentication release preparation",
+  "base_commit": "226d302eaf923b2a03f5ce1bdca91660401f15d2",
+  "candidate_source": "/private/tmp/kanakku-neon-auth-release",
+  "local_migration": "accounts.0003_user_neon_subject applied on isolated local database",
+  "real_account_checks": {
+    "signup": true,
+    "email_otp_verification": true,
+    "sign_in": true,
+    "session_retrieval": true,
+    "workspace_access": true,
+    "session_reload": true,
+    "unauthenticated_access_denied": true,
+    "admin_access_denied_for_new_user": true,
+    "password_reset_code_received_in_inbox": true,
+    "password_reset": true,
+    "old_password_rejected": true,
+    "new_password_reuses_workspace": true,
+    "neon_and_django_logout": true
+  },
+  "mocked_browser_checks": [
+    "resend OTP cooldown",
+    "resend success",
+    "provider rate limit feedback",
+    "OTP form hidden before verification"
+  ],
+  "backend_regression": {
+    "passed": 638,
+    "skipped": 3,
+    "subtests": 231,
+    "ruff": "passed",
+    "django_checks": "passed",
+    "migration_drift": "none"
+  },
+  "production_configuration": {
+    "trusted_domains": [
+      "https://kanakku.online",
+      "https://www.kanakku.online"
+    ],
+    "email_provider": "shared: restored after failed custom SMTP retry and confirmed through branch configuration",
+    "monitor_alarms": {
+      "readiness": "OK",
+      "backup": "OK"
+    },
+    "neon_app_activation": "pending",
+    "smtp_delivery_test": {
+      "success": false,
+      "smtp_code": "525 5.7.1",
+      "reason": "Unauthorized IP address",
+      "recovery": "Shared provider restored. Production custom SMTP remains blocked by Brevo allowlist."
+    },
+    "smtp_retry": {
+      "recipient": "operator approved mailbox",
+      "success": false,
+      "reason": "525 5.7.1 Unauthorized IP address",
+      "brevo_ip_authorization": "submitted in browser but not confirmed",
+      "recovery": "Owner-approved shared provider restored and verified"
+    },
+    "shared_verification_delivery": {
+      "api_status": 200,
+      "mailbox": "Inbox",
+      "subject": "Verify Your Email Address - Kanakku",
+      "received_local": "2026-12-22 22:11 Asia/Kolkata",
+      "verified_by": "Gmail Inbox-only browser search"
+    },
+    "brevo_ip_authorization": {
+      "ip": "3.151.193.140",
+      "confirmed_in_allowlist": true,
+      "additional_blocked_ip_observed": "3.135.177.98",
+      "custom_provider_retest": "pending approval"
+    },
+    "admin_linking_review": "pending: linked accounts lose local-password fallback"
+  },
+  "phase6_remaining": [
+    "latest encrypted offsite archive retrieval and restore",
+    "full service recovery",
+    "Viewer invitation spam delivery",
+    "representative hosted performance and manual accessibility",
+    "operator assignments and release review",
+    "Pillow upgrade and CI security clearance"
+  ],
+  "hosted_pilot": "deferred by owner until Neon allowance resets January 1",
+  "release_runbook": "docs/neon-auth-release.md"
+}

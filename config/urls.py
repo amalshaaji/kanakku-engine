@@ -1,9 +1,11 @@
 from allauth.account.decorators import secure_admin_login
+from apps.accounts import neon
 from apps.billing import standard
 from apps.catalog import checkout, tracking
 from apps.catalog.storefront import public_store
 from apps.dashboard.platform import with_platform_overview
 from apps.dashboard.views import home
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
@@ -44,3 +46,14 @@ urlpatterns = [
     path("billing/", include("apps.billing.urls")),
     path("", home, name="home"),
 ]
+
+if settings.NEON_AUTH_ENABLED:
+    urlpatterns = [
+        path("accounts/password/reset/", neon.recovery_page, name="neon_recovery"),
+        path("accounts/logout/", neon.sign_out, name="neon_logout"),
+        path(
+            "accounts/signup/", neon.auth_page, {"mode": "signup"}, name="neon_signup"
+        ),
+        path("accounts/login/", neon.auth_page, {"mode": "signin"}, name="neon_signin"),
+        path("accounts/neon/session/", neon.exchange_session, name="neon_session"),
+    ] + urlpatterns
